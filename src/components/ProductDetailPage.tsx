@@ -27,6 +27,8 @@ import {
   getEgglessOffset,
   compressImageFile,
   isBentoCakeProduct,
+  isCakeProduct,
+  CAKE_SHAPES,
   StoreConfig,
   sortWeights,
 } from "../types";
@@ -117,6 +119,8 @@ export default function ProductDetailPage({
     () => currentWeights[0] || "1.0 Kg",
   );
   const [isEggless, setIsEggless] = useState<boolean>(false);
+  const [selectedShape, setSelectedShape] = useState<string>("");
+  const [shapeError, setShapeError] = useState<string>("");
   const [selectedPot, setSelectedPot] = useState<string>("Mint Ceramic");
   const [customMessage, setCustomMessage] = useState<string>("");
   const [photoUrl, setPhotoUrl] = useState<string>("");
@@ -129,6 +133,15 @@ export default function ProductDetailPage({
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const sliderTrackRef = useRef<HTMLDivElement>(null);
+  const shapeSectionRef = useRef<HTMLDivElement>(null);
+
+  const requiresShapeSelection = React.useMemo(
+    () =>
+      isCakeProduct(product) ||
+      !!product.options?.hasWeightOptions ||
+      !!product.options?.hasEgglessOption,
+    [product],
+  );
 
   const productImages = React.useMemo(() => {
     const raw = [product.image, ...(product.images || [])].filter(
@@ -165,6 +178,8 @@ export default function ProductDetailPage({
   useEffect(() => {
     setWeight(currentWeights[0] || "1.0 Kg");
     setIsEggless(false);
+    setSelectedShape("");
+    setShapeError("");
     setSelectedPot("Mint Ceramic");
     setCustomMessage("");
     setPhotoUrl("");
@@ -216,12 +231,13 @@ export default function ProductDetailPage({
   };
 
   const createConfiguredItem = (): CartItem => {
-    const configId = `${product.id}_w:${weight}_e:${isEggless}_p:${selectedPot}_msg:${customMessage.substring(0, 8)}_img:${photoUrl ? "yes" : "no"}`;
+    const configId = `${product.id}_w:${weight}_sh:${selectedShape || "none"}_e:${isEggless}_p:${selectedPot}_msg:${customMessage.substring(0, 8)}_img:${photoUrl ? "yes" : "no"}`;
     return {
       id: configId,
       product,
       quantity: 1,
       selectedWeight: product.options?.hasWeightOptions ? weight : undefined,
+      selectedShape: requiresShapeSelection ? selectedShape : undefined,
       isEggless: product.options?.hasEgglessOption ? isEggless : undefined,
       selectedPot: product.options?.hasPotOptions ? selectedPot : undefined,
       customMessage: product.options?.hasMessageOption
@@ -237,11 +253,25 @@ export default function ProductDetailPage({
     };
   };
 
+  const validateBeforeSubmit = (): boolean => {
+    if (requiresShapeSelection && !selectedShape) {
+      setShapeError("Please select a cake shape before continuing.");
+      shapeSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+      return false;
+    }
+    return true;
+  };
+
   const handleAddClick = () => {
+    if (!validateBeforeSubmit()) return;
     onAddToCart(createConfiguredItem());
   };
 
   const handleBuyNowClick = () => {
+    if (!validateBeforeSubmit()) return;
     onBuyNow(createConfiguredItem());
   };
 
@@ -624,6 +654,55 @@ export default function ProductDetailPage({
                     </span>
                   </div>
                 </label>
+              </div>
+            )}
+
+            {/* Mandatory Cake Shape Selector */}
+            {requiresShapeSelection && (
+              <div
+                ref={shapeSectionRef}
+                className={`space-y-2 rounded-2xl p-3 border transition-colors ${
+                  shapeError
+                    ? "bg-rose-50/70 border-rose-400"
+                    : "bg-slate-50/60 border-slate-200/80"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-slate-800">
+                    Select Cake Shape <span className="text-rose-600">*</span>
+                  </span>
+                  <span className="text-[9px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                    Mandatory
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 font-sans">
+                  {CAKE_SHAPES.map((shape) => {
+                    const isActive = selectedShape === shape;
+                    return (
+                      <button
+                        type="button"
+                        key={shape}
+                        id={`page-shape-option-${shape.replace(/[^a-zA-Z0-9]/g, "")}`}
+                        onClick={() => {
+                          setSelectedShape(shape);
+                          setShapeError("");
+                        }}
+                        className={`py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold border transition-all cursor-pointer text-center ${
+                          isActive
+                            ? "bg-pink-600 border-pink-600 text-white shadow-xs"
+                            : "bg-white border-slate-200 text-slate-700 hover:border-pink-300 hover:bg-pink-50/40"
+                        }`}
+                      >
+                        {shape}
+                      </button>
+                    );
+                  })}
+                </div>
+                {shapeError && (
+                  <p className="text-[10.5px] font-black text-rose-600">
+                    ⚠️ {shapeError}
+                  </p>
+                )}
               </div>
             )}
 

@@ -42,6 +42,7 @@ export interface CartItem {
   product: Product;
   quantity: number;
   selectedWeight?: string; // e.g. "0.5 Kg", "1.0 Kg", "2.0 Kg"
+  selectedShape?: string; // Mandatory cake shape e.g. "Round", "Heart Shape"
   isEggless?: boolean;
   selectedPot?: string; // e.g. "Mint Ceramic", "Classic Clay", "Eco Pulp"
   customMessage?: string;
@@ -91,6 +92,81 @@ export function isBentoCakeProduct(product: Product): boolean {
     id.includes("bento") ||
     name.includes("bento")
   );
+}
+
+export const CAKE_SHAPES = [
+  "Round",
+  "Heart Shape",
+  "Square",
+  "Rectangle",
+] as const;
+
+export function isCakeProduct(product: Product): boolean {
+  if (!product) return false;
+  const cat = (product.category || "").toLowerCase();
+  const cats = (product.categories || []).map((c) => c.toLowerCase());
+  const name = (product.name || "").toLowerCase();
+  const id = (product.id || "").toLowerCase();
+
+  const nonCakeCats = new Set([
+    "flowers",
+    "plants",
+    "chocolates",
+    "hand_crafts",
+    "photo_to_art",
+    "bouquets",
+    "flowers_with_chocolates",
+    "flower_combos",
+    "chocolate_flower",
+    "indoor_plants",
+    "flowering_plants",
+    "birthday_decoration",
+    "anniversary_romantic_decoration",
+    "baby_welcome",
+    "festive_theme_decoration",
+  ]);
+
+  const hasExplicitCakeTag =
+    cat === "cakes" ||
+    cats.includes("cakes") ||
+    cats.includes("heart_shape") ||
+    cats.includes("photo_cake") ||
+    cats.includes("bento_cake") ||
+    cats.includes("pinata_cake") ||
+    cats.includes("kids_cake") ||
+    cats.includes("cakes_for_him") ||
+    cats.includes("cakes_for_her") ||
+    cats.some((c) => c.startsWith("taste_"));
+
+  if (hasExplicitCakeTag) {
+    return true;
+  }
+
+  if (product.options?.hasWeightOptions || product.options?.hasEgglessOption) {
+    return true;
+  }
+
+  if (nonCakeCats.has(cat)) {
+    return false;
+  }
+
+  const isNonCakeItem =
+    name.includes("bouquet") ||
+    name.includes("bunch") ||
+    name.includes("vase") ||
+    name.includes("plant") ||
+    name.includes("succulent") ||
+    name.includes("mug") ||
+    name.includes("frame") ||
+    name.includes("teddy") ||
+    name.includes("decoration") ||
+    name.includes("balloon");
+
+  if (isNonCakeItem) {
+    return false;
+  }
+
+  return name.includes("cake") || id.includes("cake");
 }
 
 export function sortWeights(weights: string[]): string[] {
@@ -548,6 +624,7 @@ export interface StoreConfig {
   photoToArtSubcategories?: StoreConfigItem[];
   handCraftSubcategories?: StoreConfigItem[];
   newYearSubcategories?: StoreConfigItem[];
+  decorationSubcategories?: StoreConfigItem[];
   categoryReviews?: Record<string, CategoryReview[]>;
   topOfferBannerImage?: string;
   topOfferBannerText?: string;
@@ -568,6 +645,7 @@ export interface StoreConfig {
   };
   showPremiumBestSellers?: boolean;
   showCustomCakeCategories?: boolean;
+  showDecorationSection?: boolean;
   showPersonalisedBestSellers?: boolean;
   showCakesSection?: boolean;
   showCakeGallery?: boolean;

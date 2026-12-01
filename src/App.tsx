@@ -1351,6 +1351,7 @@ export default function App() {
             storeConfig.photoToArtSubcategories,
             storeConfig.handCraftSubcategories,
             storeConfig.newYearSubcategories,
+            storeConfig.decorationSubcategories,
             storeConfig.tastePickSubcategories,
           ];
           for (const sub of subLists) {
@@ -1367,6 +1368,19 @@ export default function App() {
           belongsToCat = assignedIds.includes(prod.id);
         } else if (selectedCategory === "two_hours_delivery") {
           belongsToCat = !!prod.isTwoHourDelivery;
+        } else if (selectedCategory === "anniversary_cakes") {
+          belongsToCat =
+            (prod.category === "cakes" || prod.categories?.includes("cakes") || prod.name.toLowerCase().includes("cake")) &&
+            (prod.category === "anniversary" ||
+              prod.categories?.includes("anniversary") ||
+              prod.categories?.includes("anniversary_cakes") ||
+              prod.name.toLowerCase().includes("anniversary"));
+        } else if (selectedCategory === "heart_shape") {
+          belongsToCat =
+            prod.category === "heart_shape" ||
+            !!prod.categories?.includes("heart_shape") ||
+            ((prod.category === "cakes" || !!prod.categories?.includes("cakes") || prod.name.toLowerCase().includes("cake")) &&
+              (prod.name.toLowerCase().includes("heart") || !!prod.description?.toLowerCase().includes("heart shape")));
         } else if (
           prod.category === selectedCategory ||
           (prod.categories && prod.categories.includes(selectedCategory))
@@ -1928,19 +1942,45 @@ export default function App() {
           categoryName={
             storeConfig?.giftSubcategories?.find((c) => c.id === selectedCategory)?.name ||
             storeConfig?.cakeSubcategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.decorationSubcategories?.find((c) => c.id === selectedCategory)?.name ||
             storeConfig?.flowerSubcategories?.find((c) => c.id === selectedCategory)?.name ||
             storeConfig?.plantSubcategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.iconicFlavors?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.tastePickSubcategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.tastePickCategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.quickCakeCategories?.find((c) => c.id === selectedCategory)?.name ||
             categoriesCatalog.find((c) => c.id === selectedCategory)?.name ||
             {
               two_hours_delivery: "2 Hours Express Delivery",
               birthday: "Birthday Special Gifts & Cakes",
               birthday_cakes: "All Birthday Cakes",
+              anniversary_cakes: "All Anniversary Cakes",
+              heart_shape: "Heart Shape Cakes",
               cakes_all: "All Cakes",
               all_cakes: "All Cakes",
               photo_cake: "Photo Cakes",
               bento_cake: "Bento Cakes",
               pinata_cake: "Pinata Cakes",
               kids_cake: "Kids Cakes",
+              taste_chocolate: "Chocolate Cakes",
+              taste_butterscotch: "Butterscotch Cakes",
+              taste_blackforest: "Black Forest Cakes",
+              taste_vanilla: "Vanilla Cakes",
+              taste_truffle: "Truffle Cakes",
+              taste_pineapple: "Pineapple Cakes",
+              taste_redvelvet: "Red Velvet Cakes",
+              taste_whiteforest: "White Forest Cakes",
+              taste_strawberry: "Strawberry Cakes",
+              taste_blueberry: "Blueberry Cakes",
+              taste_rasmalai: "Rasmalai Cakes",
+              taste_fruit: "Fresh Fruit Cakes",
+              taste_mango: "Mango Delight Cakes",
+              taste_kitkat: "Kitkat & Gems Cakes",
+              birthday_decoration: "Birthday Decoration",
+              anniversary_romantic_decoration: "Anniversary Romantic Decoration",
+              baby_welcome: "Baby Welcome",
+              festive_theme_decoration: "Festive and Theme Decoration",
+              decoration: "Decoration",
               flower_combos: "Flower Combos",
               cake_combos: "Cake Combos",
               chocolate_flower: "Chocolate & Flower",
@@ -1967,8 +2007,13 @@ export default function App() {
           categoryImage={
             storeConfig?.giftSubcategories?.find((c) => c.id === selectedCategory)?.image ||
             storeConfig?.cakeSubcategories?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.decorationSubcategories?.find((c) => c.id === selectedCategory)?.image ||
             storeConfig?.flowerSubcategories?.find((c) => c.id === selectedCategory)?.image ||
             storeConfig?.plantSubcategories?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.iconicFlavors?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.tastePickSubcategories?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.tastePickCategories?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.quickCakeCategories?.find((c) => c.id === selectedCategory)?.image ||
             categoriesCatalog.find((c) => c.id === selectedCategory)?.image
           }
           products={visibleProductsCatalog}

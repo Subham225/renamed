@@ -313,6 +313,7 @@ async function startServer() {
       // Generate items markup
       const itemsHtml = processedItems.map((it: any) => {
         let cakeSize = 'N/A';
+        let cakeShape = it.selectedShape || 'N/A';
         let cakeType = 'standard';
         let customName = 'N/A';
         let customMsg = 'N/A';
@@ -322,6 +323,12 @@ async function startServer() {
           const weightMatch = it.options.match(/(\d+(\.\d+)?\s*Kg)/i);
           if (weightMatch) {
             cakeSize = weightMatch[1];
+          }
+          if (!it.selectedShape) {
+            const shapeMatch = it.options.match(/Shape:\s*([^\]\n\r\t|]+)/i);
+            if (shapeMatch && shapeMatch[1]) {
+              cakeShape = shapeMatch[1].trim();
+            }
           }
           if (it.options.toLowerCase().includes('eggless')) {
             cakeType = 'eggless';
@@ -341,7 +348,7 @@ async function startServer() {
           }
         }
 
-        const summaryLine = `Cake size: ${cakeSize} | Cake type: ${cakeType} | Delivery Time Slot: ${order.deliveryTimeSlot || 'Any Time On Specified Date'}`;
+        const summaryLine = `Cake size: ${cakeSize} | Cake shape: ${cakeShape} | Cake type: ${cakeType} | Delivery Time Slot: ${order.deliveryTimeSlot || 'Any Time On Specified Date'}`;
         const displayedProductImage = it.emailProductImage || defaultCakeFallback;
         const displayedCustomerPhoto = it.emailPhotoUrl || '';
 
@@ -370,6 +377,7 @@ async function startServer() {
               <div style="margin-bottom: 4px;"><strong style="color: #9ca3af;">Unit Price:</strong> <span style="color: #ffffff;">INR ${it.unitPrice !== undefined ? it.unitPrice : (it.price !== undefined ? it.price : 'N/A')}</span></div>
               <div style="margin-bottom: 4px;"><strong style="color: #9ca3af;">Item Total (${it.quantity} x ${it.unitPrice !== undefined ? it.unitPrice : (it.price !== undefined ? it.price : 'N/A')}):</strong> <strong style="color: #34d399;">INR ${it.lineTotal !== undefined ? it.lineTotal : (it.price !== undefined ? Number(it.price) * Number(it.quantity || 1) : 'N/A')}</strong></div>
               <div style="margin-bottom: 4px;"><strong style="color: #9ca3af;">Cake size:</strong> <span style="color: #ffffff;">${cakeSize}</span></div>
+              <div style="margin-bottom: 4px;"><strong style="color: #9ca3af;">Cake shape:</strong> <span style="color: #f472b6; font-weight: 900;">${cakeShape}</span></div>
               <div style="margin-bottom: 4px;"><strong style="color: #9ca3af;">Cake type:</strong> <span style="color: #ffffff; font-weight: 900; ${cakeType === 'eggless' ? 'color: #10b981;' : ''}">${cakeType.toUpperCase()} ${cakeType === 'eggless' ? '🟢 (100% VEG)' : ''}</span></div>
               <div style="margin-bottom: 4px;"><strong style="color: #9ca3af;">Customized Name on Cake:</strong> <span style="color: #ffffff;">${customName}</span></div>
               <div style="margin-bottom: 4px;"><strong style="color: #9ca3af;">Custom message:</strong> <span style="color: #ffffff;">${customMsg}</span></div>

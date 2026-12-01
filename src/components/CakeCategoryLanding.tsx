@@ -38,7 +38,7 @@ export default function CakeCategoryLanding({
     .slice(0, 10);
   
   const birthdayCakes = cakeProducts.filter((p) => p.name.toLowerCase().includes("birthday") || p.category === "birthday" || (p.categories && p.categories.includes("birthday"))).concat(cakeProducts.slice(0, 6)).slice(0, 8);
-  const anniversaryCakes = cakeProducts.filter((p) => p.name.toLowerCase().includes("anniversary") || p.name.toLowerCase().includes("heart") || p.name.toLowerCase().includes("rose")).concat(cakeProducts.slice(2, 8)).slice(0, 8);
+  const anniversaryCakes = cakeProducts.filter((p) => p.category === "anniversary" || (p.categories && (p.categories.includes("anniversary") || p.categories.includes("anniversary_cakes"))) || p.name.toLowerCase().includes("anniversary") || p.name.toLowerCase().includes("heart") || p.name.toLowerCase().includes("rose")).concat(cakeProducts.slice(2, 8)).slice(0, 8);
 
   const photoCakes = cakeProducts.filter((p) => p.name.toLowerCase().includes("photo") || (p.categories && p.categories.includes("photo_cake")));
   const designerCakes = cakeProducts.filter((p) => p.name.toLowerCase().includes("designer") || p.name.toLowerCase().includes("pinata") || p.name.toLowerCase().includes("bento")).concat(cakeProducts.slice(3, 9)).slice(0, 8);
@@ -203,6 +203,14 @@ export default function CakeCategoryLanding({
                   cat.name.toLowerCase().includes("birthday")
                 ) {
                   if (onSelectCategory) onSelectCategory("birthday_cakes" as CategoryID);
+                  return;
+                }
+                if (
+                  cat.id === "anniversary" ||
+                  cat.id === "anniversary_cakes" ||
+                  cat.name.toLowerCase().includes("anniversary")
+                ) {
+                  if (onSelectCategory) onSelectCategory("anniversary_cakes" as CategoryID);
                   return;
                 }
                 if (
@@ -412,7 +420,7 @@ export default function CakeCategoryLanding({
               </p>
             </div>
             <button
-              onClick={() => onSelectCategory && onSelectCategory("anniversary")}
+              onClick={() => onSelectCategory && onSelectCategory("anniversary_cakes")}
               className="mt-4 bg-white hover:bg-rose-50 text-rose-700 text-xs font-black px-4.5 py-2 rounded-full w-fit shadow-md active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
             >
               Shop Anniversary <ArrowRight className="w-3.5 h-3.5" />

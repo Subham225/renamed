@@ -236,6 +236,7 @@ export default function CartDrawer({
                 <p className="text-[9px] text-slate-400 font-semibold mt-0.5">
                   Qty: {item.quantity}{" "}
                   {item.selectedWeight ? `| ${item.selectedWeight}` : ""}
+                  {item.selectedShape ? ` | Shape: ${item.selectedShape}` : ""}
                 </p>
                 {item.uploadedPhotoUrl ? (
                   <span className="text-[8px] text-emerald-400 bg-emerald-950/40 border border-emerald-900/50 px-1 py-0.2 rounded font-black inline-block mt-0.5">
@@ -676,10 +677,11 @@ export default function CartDrawer({
           unitPrice: unitPrice,
           lineTotal: unitPrice * qty,
           originalPrice: item.product.originalPrice,
+          selectedShape: item.selectedShape || undefined,
           photoUrl: item.uploadedPhotoUrl || undefined,
           productImage: item.product.image || (item.product.images && item.product.images[0]) || "",
           options:
-            `${item.selectedWeight ? item.selectedWeight : ""} ${item.isEggless ? "Eggless" : ""} ${item.selectedPot ? item.selectedPot : ""} ${item.customMessage ? "Msg: " + item.customMessage : ""} ${item.customName ? "Name: " + item.customName : ""} ${item.uploadedPhotoUrl ? "[Attached Photo]" : ""}`.trim(),
+            `${item.selectedWeight ? item.selectedWeight : ""} ${item.isEggless ? "Eggless" : ""} ${item.selectedShape ? `[Shape: ${item.selectedShape}]` : ""} ${item.selectedPot ? item.selectedPot : ""} ${item.customMessage ? "Msg: " + item.customMessage : ""} ${item.customName ? "Name: " + item.customName : ""} ${item.uploadedPhotoUrl ? "[Attached Photo]" : ""}`.replace(/\s+/g, " ").trim(),
         };
       }),
       customerName: formData.customerName,
@@ -1023,6 +1025,11 @@ export default function CartDrawer({
                                     {item.selectedWeight && (
                                       <span className="text-[8px] bg-amber-50 text-amber-850 border border-amber-100/50 font-black px-1.5 py-0.5 rounded">
                                         {item.selectedWeight}
+                                      </span>
+                                    )}
+                                    {item.selectedShape && (
+                                      <span className="text-[8px] bg-indigo-50 text-indigo-800 border border-indigo-200/70 font-black px-1.5 py-0.5 rounded">
+                                        Shape: {item.selectedShape}
                                       </span>
                                     )}
                                     {item.isEggless && (

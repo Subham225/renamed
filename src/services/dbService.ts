@@ -1453,8 +1453,35 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
       { id: '4', name: 'Sneha Gupta', rating: 5, text: 'Best customized gift I have ordered online. Great value and service.' }
     ]
   },
+  decorationSubcategories: [
+    {
+      id: 'birthday_decoration',
+      name: 'Birthday Decoration',
+      image: '/images/decor_birthday.jpg',
+      tag: 'Party Setup'
+    },
+    {
+      id: 'anniversary_romantic_decoration',
+      name: 'Anniversary Romantic Decoration',
+      image: '/images/decor_anniversary.jpg',
+      tag: 'Romantic Glow'
+    },
+    {
+      id: 'baby_welcome',
+      name: 'Baby Welcome',
+      image: '/images/decor_baby_welcome.jpg',
+      tag: 'Welcome Baby'
+    },
+    {
+      id: 'festive_theme_decoration',
+      name: 'Festive and Theme Decoration',
+      image: '/images/decor_festive_theme.jpg',
+      tag: 'Seasonal Decor'
+    }
+  ],
   showPremiumBestSellers: true,
   showCustomCakeCategories: true,
+  showDecorationSection: true,
   showPersonalisedBestSellers: true,
   showCakesSection: true,
   showCakeGallery: true,
@@ -1485,6 +1512,7 @@ const STORE_SUBCATEGORY_KEYS: (keyof StoreConfig)[] = [
   'photoToArtSubcategories',
   'handCraftSubcategories',
   'newYearSubcategories',
+  'decorationSubcategories',
 ];
 
 const STORE_CURATION_KEYS: (keyof StoreConfig)[] = [
@@ -1534,6 +1562,7 @@ export function subscribeToStoreConfigFromFirestore(
       tastePickSubcategories: rawData.tastePickSubcategories ?? DEFAULT_STORE_CONFIG.tastePickSubcategories,
       cakeSubcategories: rawData.cakeSubcategories ?? DEFAULT_STORE_CONFIG.cakeSubcategories,
       giftSubcategories: rawData.giftSubcategories ?? DEFAULT_STORE_CONFIG.giftSubcategories,
+      decorationSubcategories: rawData.decorationSubcategories ?? DEFAULT_STORE_CONFIG.decorationSubcategories,
     };
   };
 

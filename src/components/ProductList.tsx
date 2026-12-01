@@ -64,6 +64,34 @@ const CAKE_SUBCATEGORIES = [
   },
 ];
 
+// 4 Decoration Sub-categories
+const DECORATION_SUBCATEGORIES = [
+  {
+    id: "birthday_decoration",
+    name: "Birthday Decoration",
+    image: "/images/decor_birthday.jpg",
+    tag: "Party Setup",
+  },
+  {
+    id: "anniversary_romantic_decoration",
+    name: "Anniversary Romantic Decoration",
+    image: "/images/decor_anniversary.jpg",
+    tag: "Romantic Glow",
+  },
+  {
+    id: "baby_welcome",
+    name: "Baby Welcome",
+    image: "/images/decor_baby_welcome.jpg",
+    tag: "Welcome Baby",
+  },
+  {
+    id: "festive_theme_decoration",
+    name: "Festive and Theme Decoration",
+    image: "/images/decor_festive_theme.jpg",
+    tag: "Seasonal Decor",
+  },
+];
+
 // 4 Gifts & Combos Sub-categories
 const GIFT_SUBCATEGORIES = [
   {
@@ -243,6 +271,19 @@ export default function ProductList({
   const displayedCakeSubcategories = (
     storeConfig?.cakeSubcategories || CAKE_SUBCATEGORIES
   ).filter((cat) => !hiddenSet.has(cat.id));
+  const displayedDecorationSubcategories = DECORATION_SUBCATEGORIES.map((def, idx) => {
+    const saved =
+      storeConfig?.decorationSubcategories?.find((s) => s.id === def.id) ||
+      storeConfig?.decorationSubcategories?.[idx];
+    return {
+      ...def,
+      ...(saved || {}),
+      id: saved?.id || def.id,
+      name: saved?.name || def.name,
+      image: saved?.image || def.image,
+      tag: saved?.tag || def.tag,
+    };
+  }).filter((cat) => !hiddenSet.has(cat.id));
   const displayedGiftSubcategories = (
     storeConfig?.giftSubcategories || GIFT_SUBCATEGORIES
   )
@@ -608,6 +649,7 @@ export default function ProductList({
       "xmas",
       "premium_bestsellers",
       "custom_cake_categories",
+      "decoration",
       "personalised_bestsellers",
       "gifts_for_him_her",
       "cakes",
@@ -620,7 +662,16 @@ export default function ProductList({
     const saved = storeConfig?.homepageSectionsOrder || [];
     const ordered = saved.filter((s) => defaultList.includes(s));
     const missing = defaultList.filter((s) => !ordered.includes(s));
-    return Array.from(new Set([...ordered, ...missing]));
+    const merged = Array.from(new Set([...ordered, ...missing]));
+    if (saved.length > 0 && !saved.includes("decoration")) {
+      const withoutDecor = merged.filter((s) => s !== "decoration");
+      const cakeCatIdx = withoutDecor.indexOf("custom_cake_categories");
+      if (cakeCatIdx !== -1) {
+        withoutDecor.splice(cakeCatIdx + 1, 0, "decoration");
+        return withoutDecor;
+      }
+    }
+    return merged;
   }, [storeConfig?.homepageSectionsOrder]);
 
   const renderSectionLayout = (
@@ -1069,6 +1120,58 @@ export default function ProductList({
                                 <h3 className="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-1">
                                   {cat.name}{" "}
                                   <ChevronRight className="w-3.5 h-3.5 text-pink-400 group-hover:translate-x-1 duration-200 transition-transform" />
+                                </h3>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </ScrollReveal>
+                  )
+                );
+
+              case "decoration":
+                return (
+                  storeConfig?.showDecorationSection !== false &&
+                  !hiddenSet.has("decoration") &&
+                  displayedDecorationSubcategories.length > 0 && (
+                    <ScrollReveal variant="slide-left">
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between border-b border-indigo-50 pb-2">
+                          <h2 className="text-xl font-black text-slate-900 tracking-tight text-left flex items-center gap-1.5">
+                            <span>🎈</span> Decoration
+                          </h2>
+                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 py-1 px-3 rounded-full uppercase tracking-wider animate-pulse">
+                            Click to Explore
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                          {displayedDecorationSubcategories.map((cat) => (
+                            <div
+                              key={cat.id}
+                              onClick={() => onSelectCategory?.(cat.id)}
+                              className="group relative h-[140px] xs:h-[160px] sm:h-[185px] rounded-3xl overflow-hidden border border-slate-100 bg-white hover:border-indigo-200 duration-300 transition-all cursor-pointer shadow-sm hover:shadow-md flex flex-col justify-end ios-img-frame"
+                            >
+                              <div className="absolute inset-0">
+                                <img
+                                  src={cat.image}
+                                  alt={cat.name}
+                                  referrerPolicy="no-referrer"
+                                  decoding="async"
+                                  draggable={false}
+                                  className="w-full h-full object-cover block transition-transform duration-500 ease-out md:group-hover:scale-104"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/10 to-transparent group-hover:from-indigo-950/80 transition-colors duration-300" />
+                              </div>
+
+                              <div className="relative z-10 p-3 sm:p-4 text-left space-y-0.5">
+                                <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-indigo-200 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-400/20 inline-block">
+                                  {cat.tag}
+                                </span>
+                                <h3 className="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-1">
+                                  {cat.name}{" "}
+                                  <ChevronRight className="w-3.5 h-3.5 text-indigo-300 group-hover:translate-x-1 duration-200 transition-transform shrink-0" />
                                 </h3>
                               </div>
                             </div>

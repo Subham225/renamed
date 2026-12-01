@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { X, Check, Star, Truck, Zap, Moon, Sparkles, Upload } from 'lucide-react';
-import { Product, CartItem, getWeightPrice, getEgglessOffset, compressImageFile, isBentoCakeProduct, sortWeights } from '../types';
+import { Product, CartItem, getWeightPrice, getEgglessOffset, compressImageFile, isBentoCakeProduct, isCakeProduct, CAKE_SHAPES, sortWeights } from '../types';
 import { ACCESSORY_ADDONS } from '../data';
 import HorizontalScrollRow from './HorizontalScrollRow';
 
@@ -18,6 +18,8 @@ export default function ProductDetailModal({
   // Custom configuration states
   const [weight, setWeight] = useState<string>('1.0 Kg');
   const [isEggless, setIsEggless] = useState<boolean>(false);
+  const [selectedShape, setSelectedShape] = useState<string>('');
+  const [shapeError, setShapeError] = useState<string>('');
   const [selectedPot, setSelectedPot] = useState<string>('Mint Ceramic');
   const [customMessage, setCustomMessage] = useState<string>('');
   const [photoUrl, setPhotoUrl] = useState<string>('');
@@ -25,6 +27,7 @@ export default function ProductDetailModal({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const shapeSectionRef = useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (product) {
@@ -38,6 +41,8 @@ export default function ProductDetailModal({
       const defaultWeights = sortWeights(baseWeights);
       setWeight(defaultWeights[0]);
       setIsEggless(false);
+      setSelectedShape('');
+      setShapeError('');
       setSelectedPot('Mint Ceramic');
       setCustomMessage('');
       setPhotoUrl('');
@@ -127,10 +132,21 @@ export default function ProductDetailModal({
     }
   };
 
+  const requiresShapeSelection =
+    isCakeProduct(product) ||
+    !!product.options?.hasWeightOptions ||
+    !!product.options?.hasEgglessOption;
+
   // Submission
   const handleAddClick = () => {
+    if (requiresShapeSelection && !selectedShape) {
+      setShapeError('Please select a cake shape before adding to cart.');
+      shapeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     // Generate a unique ID for this specific configured variation
-    const configId = `${product.id}_w:${weight}_e:${isEggless}_p:${selectedPot}_d:${deliveryType}_msg:${customMessage.substring(0, 10)}_img:${photoUrl ? 'yes' : 'no'}`;
+    const configId = `${product.id}_w:${weight}_sh:${selectedShape || 'none'}_e:${isEggless}_p:${selectedPot}_d:${deliveryType}_msg:${customMessage.substring(0, 10)}_img:${photoUrl ? 'yes' : 'no'}`;
     
     // Add primary product
     onAddToCart({
@@ -138,6 +154,7 @@ export default function ProductDetailModal({
       product,
       quantity: 1,
       selectedWeight: product.options?.hasWeightOptions ? weight : undefined,
+      selectedShape: requiresShapeSelection ? selectedShape : undefined,
       isEggless: product.options?.hasEgglessOption ? isEggless : undefined,
       selectedPot: product.options?.hasPotOptions ? selectedPot : undefined,
       customMessage: product.options?.hasMessageOption ? customMessage : undefined,
@@ -291,6 +308,53 @@ export default function ProductDetailModal({
                         <span className="text-[10px] text-slate-400">Baked in pure separate veg ovens (+ ₹{isBentoCakeProduct(product) ? 51 : 50} extra)</span>
                       </div>
                     </label>
+                  </div>
+                )}
+
+                {requiresShapeSelection && (
+                  <div
+                    ref={shapeSectionRef}
+                    className={`mb-5 space-y-2 p-3 rounded-2xl border ${
+                      shapeError
+                        ? 'bg-rose-50/70 border-rose-400'
+                        : 'bg-slate-50/70 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-800">
+                        Select Cake Shape <span className="text-rose-600">*</span>
+                      </span>
+                      <span className="text-[9px] font-black uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                        Mandatory
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {CAKE_SHAPES.map((shape) => {
+                        const isActive = selectedShape === shape;
+                        return (
+                          <button
+                            type="button"
+                            key={shape}
+                            onClick={() => {
+                              setSelectedShape(shape);
+                              setShapeError('');
+                            }}
+                            className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-bold border transition-all cursor-pointer ${
+                              isActive
+                                ? 'bg-pink-600 border-pink-600 text-white shadow-sm'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-pink-300 hover:bg-pink-50/40'
+                            }`}
+                          >
+                            {shape}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {shapeError && (
+                      <p className="text-[10.5px] font-black text-rose-600">
+                        ⚠️ {shapeError}
+                      </p>
+                    )}
                   </div>
                 )}
 

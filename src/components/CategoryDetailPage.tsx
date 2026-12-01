@@ -24,6 +24,7 @@ import {
   getWeightPrice,
   getStartingWeight,
   CategoryID,
+  isCakeProduct,
 } from "../types";
 
 interface CategoryDetailPageProps {
@@ -270,6 +271,7 @@ export default function CategoryDetailPage({
       storeConfig.photoToArtSubcategories,
       storeConfig.handCraftSubcategories,
       storeConfig.newYearSubcategories,
+      storeConfig.decorationSubcategories,
       storeConfig.tastePickSubcategories,
     ];
     for (const sub of subLists) {
@@ -288,14 +290,10 @@ export default function CategoryDetailPage({
         return !!prod.isTwoHourDelivery;
       }
       if (categoryId === "cakes_all" || categoryId === "all_cakes") {
-        return (
-          prod.category === "cakes" ||
-          (prod.categories && prod.categories.includes("cakes")) ||
-          prod.name.toLowerCase().includes("cake")
-        );
+        return isCakeProduct(prod);
       }
       if (categoryId === "birthday_cakes") {
-        const isCake = prod.category === "cakes" || prod.name.toLowerCase().includes("cake") || prod.categories?.includes("cakes");
+        const isCake = isCakeProduct(prod);
         const isFlowerOnly = prod.category === "flowers" || prod.name.toLowerCase().includes("flower") || prod.name.toLowerCase().includes("bouquet");
         const isTeddyOnly = prod.name.toLowerCase().includes("teddy") || prod.name.toLowerCase().includes("soft toy");
         return (
@@ -307,6 +305,42 @@ export default function CategoryDetailPage({
           isCake &&
           !isFlowerOnly &&
           !isTeddyOnly
+        );
+      }
+      if (categoryId === "anniversary_cakes") {
+        const isCake = isCakeProduct(prod);
+        const isFlowerOnly = prod.category === "flowers" || prod.name.toLowerCase().includes("flower") || prod.name.toLowerCase().includes("bouquet");
+        const isTeddyOnly = prod.name.toLowerCase().includes("teddy") || prod.name.toLowerCase().includes("soft toy");
+        const quickAnniIds =
+          storeConfig?.quickCakeCategories?.find(
+            (q) => q.id === "anniversary" || q.id === "anniversary_cakes",
+          )?.productIds || [];
+        return (
+          quickAnniIds.includes(prod.id) ||
+          ((prod.category === "anniversary" ||
+            prod.category === "anniversary_cakes" ||
+            (prod.categories &&
+              (prod.categories.includes("anniversary") ||
+                prod.categories.includes("anniversary_cakes"))) ||
+            prod.name.toLowerCase().includes("anniversary") ||
+            prod.description?.toLowerCase().includes("anniversary")) &&
+            isCake &&
+            !isFlowerOnly &&
+            !isTeddyOnly)
+        );
+      }
+      if (categoryId === "heart_shape") {
+        const isExplicitHeart =
+          prod.category === "heart_shape" ||
+          (prod.categories && prod.categories.includes("heart_shape"));
+        const isManualAssigned = !!(assignedProductIds && assignedProductIds.includes(prod.id));
+        const isCake = isCakeProduct(prod);
+        return (
+          isExplicitHeart ||
+          isManualAssigned ||
+          (isCake &&
+            (prod.name.toLowerCase().includes("heart") ||
+              prod.description?.toLowerCase().includes("heart shape")))
         );
       }
       if (categoryId === "birthday") {
@@ -359,8 +393,14 @@ export default function CategoryDetailPage({
         );
       }
 
-      // Check keyword matching for taste / flavor categories
+      // Check keyword matching for taste / flavor categories (strictly cakes only!)
       if (categoryId.startsWith("taste_")) {
+        if (!isCakeProduct(prod)) {
+          return false;
+        }
+        if (prod.category === categoryId || (prod.categories && prod.categories.includes(categoryId))) {
+          return true;
+        }
         const flavorKey = categoryId.replace("taste_", "").toLowerCase();
         const flavorKeywords: Record<string, string[]> = {
           redvelvet: ["red velvet", "velvet"],
@@ -372,7 +412,7 @@ export default function CategoryDetailPage({
           mango: ["mango"],
           butterscotch: ["butterscotch"],
           kitkat: ["kitkat", "gems"],
-          chocolate: ["chocolate", "chocolates", "truffle", "fudge"],
+          chocolate: ["chocolate", "chocolates", "truffle", "fudge", "choco"],
           vanilla: ["vanilla"],
           pineapple: ["pineapple"],
           blackforest: ["black forest"],
@@ -380,10 +420,11 @@ export default function CategoryDetailPage({
         };
         const words = flavorKeywords[flavorKey] || [flavorKey];
         const pName = prod.name.toLowerCase();
-        const pDesc = prod.description.toLowerCase();
+        const pDesc = (prod.description || "").toLowerCase();
         if (words.some((w) => pName.includes(w) || pDesc.includes(w))) {
           return true;
         }
+        return false;
       }
 
       const directMatch = prod.category === categoryId;

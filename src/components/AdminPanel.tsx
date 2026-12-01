@@ -38,9 +38,11 @@ import {
   TastePickItem,
   DELIVERY_AGENTS,
   DeliveryAgent,
+  isCakeProduct,
 } from "../types";
 import { ACCESSORY_ADDONS } from "../data";
 import SubcategoryEditor from "./SubcategoryEditor";
+import AdminVisualProductPicker from "./AdminVisualProductPicker";
 import DeliveryConfigEditor from "./DeliveryConfigEditor";
 import {
   subscribeToSellersFromFirestore,
@@ -57,6 +59,7 @@ interface OrderItem {
   lineTotal?: number;
   originalPrice?: number;
   options?: string;
+  selectedShape?: string;
   photoUrl?: string;
   productImage?: string;
 }
@@ -166,7 +169,6 @@ function TastePickCurationTab({
     : defaultTastePickItems;
 
   const [selectedCatId, setSelectedCatId] = useState<string>("taste_redvelvet");
-  const [prodSearch, setProdSearch] = useState<string>("");
 
   const activeCategory = currentCategories.find((c) => c.id === selectedCatId) || currentCategories[0];
 
@@ -215,11 +217,6 @@ function TastePickCurationTab({
       await onUpdateStoreConfig(newConfig);
     }
   };
-
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(prodSearch.toLowerCase()) ||
-    p.category.toLowerCase().includes(prodSearch.toLowerCase())
-  );
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto text-left">
@@ -372,89 +369,29 @@ function TastePickCurationTab({
             </div>
           </div>
 
-          {/* 2. Featured Products */}
-          <div className="space-y-3 pt-3 border-t border-slate-100">
+          {/* 2. Featured Products (Left-to-Right Visual Cake Photo Picker) */}
+          <div className="space-y-2 pt-3 border-t border-slate-100">
             <div>
               <h4 className="text-xs font-black uppercase text-slate-900">
-                Featured Products ({activeCategory.productIds?.length || 0} Selected)
+                Featured Cakes ({activeCategory.productIds?.length || 0} Selected)
               </h4>
               <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
-                Check specific products to explicitly feature under this category. Leave unchecked to rely on automatic flavor keyword search.
+                Slide left to right to browse cake photos and tap + Add to assign under "{activeCategory.name}".
               </p>
             </div>
-
-            {/* Currently selected tag badges */}
-            {activeCategory.productIds && activeCategory.productIds.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 p-2.5 bg-pink-50/60 rounded-xl border border-pink-100">
-                {activeCategory.productIds.map((pId) => {
-                  const prod = products.find((p) => p.id === pId);
-                  return (
-                    <span
-                      key={pId}
-                      className="inline-flex items-center gap-1.5 bg-white text-pink-700 text-[10px] font-black px-2.5 py-1 rounded-lg border border-pink-200 shadow-2xs"
-                    >
-                      <span>{prod?.name || pId}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const updatedPids = (activeCategory.productIds || []).filter((id) => id !== pId);
-                          updateCategory(activeCategory.id, { productIds: updatedPids });
-                        }}
-                        className="text-pink-400 hover:text-pink-800 font-bold ml-1 text-xs cursor-pointer"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Search Box */}
-            <input
-              type="text"
-              value={prodSearch}
-              onChange={(e) => setProdSearch(e.target.value)}
-              placeholder="🔍 Search products by name..."
-              className="w-full text-xs font-semibold p-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-pink-500"
+            <AdminVisualProductPicker
+              products={products}
+              selectedIds={activeCategory.productIds || []}
+              title={`"${activeCategory.name}"`}
+              cakeOnlyDefault={true}
+              onToggle={(pId) => {
+                const current = activeCategory.productIds || [];
+                const updated = current.includes(pId)
+                  ? current.filter((id) => id !== pId)
+                  : [...current, pId];
+                updateCategory(activeCategory.id, { productIds: updated });
+              }}
             />
-
-            {/* Products Selector List */}
-            <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-2xl divide-y divide-slate-100 bg-slate-50/40">
-              {filteredProducts.map((prod) => {
-                const isAssigned = activeCategory.productIds?.includes(prod.id);
-                return (
-                  <label
-                    key={prod.id}
-                    className={`flex items-center gap-3 p-2.5 cursor-pointer transition-colors ${
-                      isAssigned ? "bg-pink-50/80" : "hover:bg-slate-100/80"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={!!isAssigned}
-                      onChange={(e) => {
-                        const current = activeCategory.productIds || [];
-                        const updated = e.target.checked
-                          ? [...current, prod.id]
-                          : current.filter((id) => id !== prod.id);
-                        updateCategory(activeCategory.id, { productIds: updated });
-                      }}
-                      className="w-4 h-4 text-pink-600 rounded border-slate-300 focus:ring-pink-500"
-                    />
-                    <img
-                      src={prod.image}
-                      alt={prod.name}
-                      className="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0 bg-white"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-800 truncate">{prod.name}</p>
-                      <span className="text-[9px] text-slate-400 font-bold">₹{prod.price}</span>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
           </div>
         </div>
       </div>
@@ -772,53 +709,19 @@ function CakesCurationTab({
                 </div>
 
                 {products.length > 0 && (
-                  <div className="pt-2 border-t border-slate-200">
-                    <label className="text-[9.5px] font-bold text-slate-600 uppercase block mb-1">
-                      Selected Products ({cat.productIds?.length || 0})
-                    </label>
-                    <div className="flex flex-wrap gap-1 mb-2 max-h-20 overflow-y-auto">
-                      {(cat.productIds || []).map((pId) => {
-                        const pObj = products.find((p) => p.id === pId);
-                        return (
-                          <span key={pId} className="inline-flex items-center gap-1 text-[9.5px] bg-pink-100 text-pink-800 font-bold px-1.5 py-0.5 rounded-md">
-                            {pObj ? pObj.name : pId}
-                            <button
-                              type="button"
-                              onClick={() => updateQuickCat(idx, { productIds: (cat.productIds || []).filter((id) => id !== pId) })}
-                              className="text-pink-900 hover:text-red-700 font-extrabold"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <details className="group border border-slate-200 rounded-xl bg-white p-2">
-                      <summary className="text-[10px] font-black uppercase text-pink-700 cursor-pointer select-none">
-                        + Select Products for "{cat.name}"
-                      </summary>
-                      <div className="mt-2 space-y-1 max-h-36 overflow-y-auto text-xs">
-                        {products.map((p) => {
-                          const isChecked = (cat.productIds || []).includes(p.id);
-                          return (
-                            <label key={p.id} className="flex items-center justify-between p-1 hover:bg-slate-50 rounded cursor-pointer">
-                              <span className="font-bold text-[10.5px] text-slate-800 truncate">{p.name}</span>
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => {
-                                  const currentPids = cat.productIds || [];
-                                  const nextPids = isChecked ? currentPids.filter((id) => id !== p.id) : [...currentPids, p.id];
-                                  updateQuickCat(idx, { productIds: nextPids });
-                                }}
-                                className="rounded text-pink-600 focus:ring-pink-500 w-3.5 h-3.5"
-                              />
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </details>
-                  </div>
+                  <AdminVisualProductPicker
+                    products={products}
+                    selectedIds={cat.productIds || []}
+                    title={`"${cat.name}"`}
+                    cakeOnlyDefault={true}
+                    onToggle={(pId) => {
+                      const currentPids = cat.productIds || [];
+                      const nextPids = currentPids.includes(pId)
+                        ? currentPids.filter((id) => id !== pId)
+                        : [...currentPids, pId];
+                      updateQuickCat(idx, { productIds: nextPids });
+                    }}
+                  />
                 )}
               </div>
             ))}
@@ -954,53 +857,19 @@ function CakesCurationTab({
                 </div>
 
                 {products.length > 0 && (
-                  <div className="pt-2 border-t border-slate-200">
-                    <label className="text-[9.5px] font-bold text-slate-600 uppercase block mb-1">
-                      Selected Products ({flavor.productIds?.length || 0})
-                    </label>
-                    <div className="flex flex-wrap gap-1 mb-2 max-h-20 overflow-y-auto">
-                      {(flavor.productIds || []).map((pId) => {
-                        const pObj = products.find((p) => p.id === pId);
-                        return (
-                          <span key={pId} className="inline-flex items-center gap-1 text-[9.5px] bg-pink-100 text-pink-800 font-bold px-1.5 py-0.5 rounded-md">
-                            {pObj ? pObj.name : pId}
-                            <button
-                              type="button"
-                              onClick={() => updateIconicFlavor(idx, { productIds: (flavor.productIds || []).filter((id) => id !== pId) })}
-                              className="text-pink-900 hover:text-red-700 font-extrabold"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <details className="group border border-slate-200 rounded-xl bg-white p-2">
-                      <summary className="text-[10px] font-black uppercase text-pink-700 cursor-pointer select-none">
-                        + Select Products for "{flavor.name}"
-                      </summary>
-                      <div className="mt-2 space-y-1 max-h-36 overflow-y-auto text-xs">
-                        {products.map((p) => {
-                          const isChecked = (flavor.productIds || []).includes(p.id);
-                          return (
-                            <label key={p.id} className="flex items-center justify-between p-1 hover:bg-slate-50 rounded cursor-pointer">
-                              <span className="font-bold text-[10.5px] text-slate-800 truncate">{p.name}</span>
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => {
-                                  const currentPids = flavor.productIds || [];
-                                  const nextPids = isChecked ? currentPids.filter((id) => id !== p.id) : [...currentPids, p.id];
-                                  updateIconicFlavor(idx, { productIds: nextPids });
-                                }}
-                                className="rounded text-pink-600 focus:ring-pink-500 w-3.5 h-3.5"
-                              />
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </details>
-                  </div>
+                  <AdminVisualProductPicker
+                    products={products}
+                    selectedIds={flavor.productIds || []}
+                    title={`"${flavor.name}"`}
+                    cakeOnlyDefault={true}
+                    onToggle={(pId) => {
+                      const currentPids = flavor.productIds || [];
+                      const nextPids = currentPids.includes(pId)
+                        ? currentPids.filter((id) => id !== pId)
+                        : [...currentPids, pId];
+                      updateIconicFlavor(idx, { productIds: nextPids });
+                    }}
+                  />
                 )}
               </div>
             ))}
@@ -2885,6 +2754,7 @@ export default function AdminPanel({
   const [catalogVisibilityFilter, setCatalogVisibilityFilter] = useState<
     "all" | "visible" | "hidden"
   >("all");
+  const [curationCakesOnly, setCurationCakesOnly] = useState(true);
   const [editCustomWeightInput, setEditCustomWeightInput] = useState("");
 
   // Order search states and computed list
@@ -3109,6 +2979,12 @@ export default function AdminPanel({
       { id: "bento_cake", name: "Bento Cakes (Cake Subcategory)" },
       { id: "pinata_cake", name: "Pinata Cakes (Cake Subcategory)" },
       { id: "kids_cake", name: "Kids Cakes (Cake Subcategory)" },
+      { id: "heart_shape", name: "Heart Shape Cakes (Cake Subcategory)" },
+      { id: "anniversary", name: "Anniversary Celebration / Cakes" },
+      { id: "birthday_decoration", name: "Birthday Decoration (Decoration)" },
+      { id: "anniversary_romantic_decoration", name: "Anniversary Romantic Decoration (Decoration)" },
+      { id: "baby_welcome", name: "Baby Welcome (Decoration)" },
+      { id: "festive_theme_decoration", name: "Festive and Theme Decoration (Decoration)" },
       { id: "flower_combos", name: "Flower Combos (Combo Subcategory)" },
       { id: "cake_combos", name: "Cake Combos (Combo Subcategory)" },
       {
@@ -3333,7 +3209,9 @@ export default function AdminPanel({
       newProdCategory === "personalized_gifts" ||
       newProdCategories.includes("personalized_gifts");
     const hasWeightOptions =
-      newProdCategory === "cakes" || newProdCategories.includes("cakes");
+      newProdCategory === "cakes" ||
+      newProdCategories.includes("cakes") ||
+      newProdCategories.includes("heart_shape");
     const newProduct: Product = {
       id: generatedId,
       name: newProdName,
@@ -4433,6 +4311,16 @@ export default function AdminPanel({
                                                 {it.name}
                                               </strong>
                                             </div>
+                                            {(() => {
+                                              const parsedShape =
+                                                it.selectedShape ||
+                                                it.options?.match(/Shape:\s*([^\]\n\r\t|]+)/i)?.[1]?.trim();
+                                              return parsedShape ? (
+                                                <span className="inline-flex items-center gap-1 bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-md text-[9.5px] font-black mt-1 mr-1.5">
+                                                  🎂 Shape: {parsedShape}
+                                                </span>
+                                              ) : null;
+                                            })()}
                                             {it.options && (
                                               <p className="text-[9.5px] text-slate-500 font-mono mt-0.5 truncate max-w-sm">
                                                 ({it.options})
@@ -4965,10 +4853,30 @@ export default function AdminPanel({
               {activeTab === "taste_pick_curation" && (
                 <div className="space-y-6">
                   <div className="bg-white rounded-3xl p-5 border border-pink-100 shadow-sm text-left">
-                    <h3 className="text-sm sm:text-base font-black text-slate-800 flex items-center gap-1.5 uppercase tracking-tight mb-4">
-                      <span>😋</span> Taste Pick Curation
-                    </h3>
-                    <p className="text-xs text-slate-500 mb-6 font-semibold">Select which flavor section each cake belongs to in the "Your Taste Pick" area.</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-800 flex items-center gap-1.5 uppercase tracking-tight">
+                          <span>😋</span> Taste Pick Curation (Product Tags)
+                        </h3>
+                        <p className="text-xs text-slate-500 font-semibold mt-0.5">Select which flavor section each cake belongs to in the "Your Taste Pick" area.</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setCurationCakesOnly(true)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer ${curationCakesOnly ? "bg-pink-600 text-white border-pink-600" : "bg-white text-slate-600 border-slate-200"}`}
+                        >
+                          🎂 Cakes Only
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCurationCakesOnly(false)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer ${!curationCakesOnly ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"}`}
+                        >
+                          All Items
+                        </button>
+                      </div>
+                    </div>
                     <div className="relative mb-6">
                       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
@@ -4990,7 +4898,7 @@ export default function AdminPanel({
                       />
                     </div>
                     <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                      {products.map((prod) => {
+                      {products.filter((p) => !curationCakesOnly || isCakeProduct(p)).map((prod) => {
                         return (
                           <div
                             key={prod.id}
@@ -5051,16 +4959,36 @@ export default function AdminPanel({
 {activeTab === "cakes_curation" && (
                 <div className="space-y-6">
                   <div className="bg-white rounded-3xl p-5 border border-pink-100 shadow-sm text-left">
-                    <h3 className="text-sm sm:text-base font-black text-slate-800 flex items-center gap-1.5 uppercase tracking-tight mb-4">
-                      <span>🎂</span> Cakes Curation
-                    </h3>
-                    <p className="text-xs text-slate-500 mb-6 font-semibold">Select products to feature under Cakes for Him, Cakes for Her, and Cakes with Flowers sections.</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-800 flex items-center gap-1.5 uppercase tracking-tight">
+                          <span>🎂</span> Cakes Curation (Him / Her / With Flowers)
+                        </h3>
+                        <p className="text-xs text-slate-500 font-semibold mt-0.5">Select cakes to feature under Cakes for Him, Cakes for Her, and Cakes with Flowers sections.</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setCurationCakesOnly(true)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer ${curationCakesOnly ? "bg-pink-600 text-white border-pink-600" : "bg-white text-slate-600 border-slate-200"}`}
+                        >
+                          🎂 Cakes Only
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCurationCakesOnly(false)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border cursor-pointer ${!curationCakesOnly ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"}`}
+                        >
+                          All Items
+                        </button>
+                      </div>
+                    </div>
 
                     <div className="relative mb-6">
                       <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
-                        placeholder="Search products..."
+                        placeholder="Search cakes..."
                         className="w-full pl-9 pr-4 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-pink-500"
                         onChange={(e) => {
                           const val = e.target.value.toLowerCase();
@@ -5077,7 +5005,7 @@ export default function AdminPanel({
                       />
                     </div>
                     <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                      {products.map((prod) => {
+                      {products.filter((p) => !curationCakesOnly || isCakeProduct(p)).map((prod) => {
                         const isHim = prod.categories?.includes("cakes_for_him") || prod.category === "cakes_for_him";
                         const isHer = prod.categories?.includes("cakes_for_her") || prod.category === "cakes_for_her";
                         const isFlowers = prod.categories?.includes("cakes_with_flowers") || prod.category === "cakes_with_flowers";
@@ -5425,6 +5353,33 @@ export default function AdminPanel({
                             setNewProdIsPersonalisedBestSeller(e.target.checked)
                           }
                           className="w-5 h-5 rounded border-slate-300 text-pink-600 focus:ring-pink-500 cursor-pointer"
+                        />
+                      </div>
+
+                      <div className="p-3 bg-rose-50/70 border border-rose-200/80 rounded-2xl flex items-center justify-between">
+                        <div>
+                          <label className="font-extrabold text-rose-900 block text-[10px] uppercase">
+                            💖 Heart Shape Cake
+                          </label>
+                          <span className="text-[9px] text-rose-700 font-bold block">
+                            Show this cake under Top Bar Cakes → Heart Shape Cakes
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={newProdCategories.includes("heart_shape")}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setNewProdCategories((prev) =>
+                                prev.includes("heart_shape") ? prev : [...prev, "heart_shape"],
+                              );
+                            } else {
+                              setNewProdCategories((prev) =>
+                                prev.filter((c) => c !== "heart_shape"),
+                              );
+                            }
+                          }}
+                          className="w-5 h-5 rounded border-rose-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
                         />
                       </div>
 
@@ -8728,6 +8683,28 @@ export default function AdminPanel({
                         })()}
                       </div>
                     </div>
+                    {/* DECORATION 4 CATEGORY CARDS (DIRECTLY BELOW CUSTOM CAKE CATEGORIES) */}
+                    <SubcategoryEditor
+                      title="4 Decoration Category Cards"
+                      icon="🎈"
+                      description="Customize name tags & photos for Birthday, Anniversary Romantic, Baby Welcome, Festive & Theme Decoration"
+                      configKey="decorationSubcategories"
+                      defaultIds={["birthday_decoration", "anniversary_romantic_decoration", "baby_welcome", "festive_theme_decoration"]}
+                      defaultNames={["Birthday Decoration", "Anniversary Romantic Decoration", "Baby Welcome", "Festive and Theme Decoration"]}
+                      defaultTags={["Party Setup", "Romantic Glow", "Welcome Baby", "Seasonal Decor"]}
+                      defaultImages={[
+                        "/images/decor_birthday.jpg",
+                        "/images/decor_anniversary.jpg",
+                        "/images/decor_baby_welcome.jpg",
+                        "/images/decor_festive_theme.jpg"
+                      ]}
+                      localConfig={localConfig}
+                      setLocalConfig={setLocalConfig}
+                      onAutoSaveConfig={(cfg, msg) => saveStoreConfigSafely(cfg, msg)}
+                      onNotify={notifyAdmin}
+                      accentColor="indigo"
+                      products={products}
+                    />
                     {/* YOUR TASTE PICK FLAVORS */}
                     <SubcategoryEditor
                       title="Your Taste Pick Flavors"
@@ -8970,6 +8947,11 @@ export default function AdminPanel({
                           flag: "showCustomCakeCategories" as const,
                           label: "Custom Cake Categories",
                           icon: "🍰",
+                        },
+                        {
+                          flag: "showDecorationSection" as const,
+                          label: "Decoration Categories",
+                          icon: "🎈",
                         },
                         {
                           flag: "showPersonalisedBestSellers" as const,
@@ -9260,6 +9242,11 @@ export default function AdminPanel({
                             icon: "🍰",
                           },
                           {
+                            id: "decoration",
+                            label: "Decoration Categories",
+                            icon: "🎈",
+                          },
+                          {
                             id: "personalised_bestsellers",
                             label: "Personalised Best Sellers",
                             icon: "💖",
@@ -9289,8 +9276,21 @@ export default function AdminPanel({
                           },
                         ];
 
-                        const savedOrder =
+                        const rawSavedOrder =
                           localConfig?.homepageSectionsOrder || [];
+                        const savedOrder =
+                          rawSavedOrder.length > 0 && !rawSavedOrder.includes("decoration")
+                            ? (() => {
+                                const next = [...rawSavedOrder];
+                                const cakeCatIdx = next.indexOf("custom_cake_categories");
+                                if (cakeCatIdx !== -1) {
+                                  next.splice(cakeCatIdx + 1, 0, "decoration");
+                                } else {
+                                  next.push("decoration");
+                                }
+                                return next;
+                              })()
+                            : rawSavedOrder;
                         const sortedDisplayList = Array.from(
                           new Set([
                             ...savedOrder.filter((id) =>
@@ -9336,7 +9336,7 @@ export default function AdminPanel({
                           <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl bg-slate-50/50 overflow-hidden">
                             {sortedDisplayList.map((item, index) => {
                               const flagKey =
-                                `show${item.id === "cakes" ? "CakesSection" : item.id === "gallery" ? "CakeGallery" : item.id === "flowers" ? "FlowersSection" : item.id === "premium_bestsellers" ? "PremiumBestSellers" : item.id === "custom_cake_categories" ? "CustomCakeCategories" : item.id === "personalised_bestsellers" ? "PersonalisedBestSellers" : item.id === "gifts" ? "GiftsSection" : item.id === "plants" ? "PlantsSection" : item.id === "gifts_for_him_her" ? "GiftsForHimHer" : item.id === "new_year" ? "NewYear" : item.id === "rakhi" ? "Rakhi" : item.id === "dewali" ? "Dewali" : item.id === "hand_crafts" ? "HandCrafts" : item.id === "photo_to_art" ? "PhotoToArt" : item.id === "valentine_day" ? "ValentineDay" : item.id === "teachers_day" ? "TeachersDay" : item.id === "mothers_day" ? "MothersDay" : item.id === "fathers_day" ? "FathersDay" : item.id === "xmas" ? "XmasDay" : "AboutSection"}` as keyof StoreConfig;
+                                `show${item.id === "cakes" ? "CakesSection" : item.id === "gallery" ? "CakeGallery" : item.id === "flowers" ? "FlowersSection" : item.id === "premium_bestsellers" ? "PremiumBestSellers" : item.id === "custom_cake_categories" ? "CustomCakeCategories" : item.id === "decoration" ? "DecorationSection" : item.id === "personalised_bestsellers" ? "PersonalisedBestSellers" : item.id === "gifts" ? "GiftsSection" : item.id === "plants" ? "PlantsSection" : item.id === "gifts_for_him_her" ? "GiftsForHimHer" : item.id === "new_year" ? "NewYear" : item.id === "rakhi" ? "Rakhi" : item.id === "dewali" ? "Dewali" : item.id === "hand_crafts" ? "HandCrafts" : item.id === "photo_to_art" ? "PhotoToArt" : item.id === "valentine_day" ? "ValentineDay" : item.id === "teachers_day" ? "TeachersDay" : item.id === "mothers_day" ? "MothersDay" : item.id === "fathers_day" ? "FathersDay" : item.id === "xmas" ? "XmasDay" : "AboutSection"}` as keyof StoreConfig;
                               const linkedCat = categories.find(
                                 (c) => c.id === item.id,
                               );
@@ -10538,6 +10538,42 @@ export default function AdminPanel({
                 />
               </div>
 
+              <div className="p-3 bg-rose-50/70 border border-rose-200/80 rounded-2xl flex items-center justify-between">
+                <div>
+                  <label className="text-[10px] text-rose-900 font-extrabold uppercase block mb-0.5">
+                    💖 Heart Shape Cake
+                  </label>
+                  <span className="text-[9px] text-rose-700 font-bold block">
+                    Show this cake under Top Bar Cakes → Heart Shape Cakes
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={Boolean(editingProduct.categories?.includes("heart_shape"))}
+                  onChange={(e) => {
+                    const currentCats = editingProduct.categories || [];
+                    const nextCats = e.target.checked
+                      ? Array.from(new Set([...currentCats, "heart_shape"]))
+                      : currentCats.filter((c) => c !== "heart_shape");
+                    const isCakeNow =
+                      editingProduct.category === "cakes" ||
+                      nextCats.includes("cakes") ||
+                      nextCats.includes("heart_shape");
+                    setEditingProduct({
+                      ...editingProduct,
+                      categories: nextCats,
+                      options: {
+                        ...(editingProduct.options || {}),
+                        hasWeightOptions: isCakeNow,
+                        hasEgglessOption: isCakeNow,
+                        hasMessageOption: editingProduct.options?.hasMessageOption ?? true,
+                      },
+                    });
+                  }}
+                  className="w-5 h-5 rounded border-rose-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
+                />
+              </div>
+
               <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex items-center justify-between">
                 <div>
                   <label className="text-[10px] text-amber-900 font-extrabold uppercase block mb-0.5">
@@ -10629,7 +10665,8 @@ export default function AdminPanel({
                             }
                             const isCakeNow =
                               editingProduct.category === "cakes" ||
-                              nextList.includes("cakes");
+                              nextList.includes("cakes") ||
+                              nextList.includes("heart_shape");
                             const isPersonalisedNow =
                               editingProduct.category ===
                                 "personalized_gifts" ||
