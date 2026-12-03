@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { X, Check, Star, Truck, Zap, Moon, Sparkles, Upload } from 'lucide-react';
-import { Product, CartItem, getWeightPrice, getEgglessOffset, compressImageFile, isBentoCakeProduct, isCakeProduct, CAKE_SHAPES, sortWeights } from '../types';
+import { Product, CartItem, getWeightPrice, getEgglessOffset, compressImageFile, isBentoCakeProduct, isCakeProduct, CAKE_SHAPES, getDefaultCakeShape, sortWeights } from '../types';
 import { ACCESSORY_ADDONS } from '../data';
 import HorizontalScrollRow from './HorizontalScrollRow';
 
@@ -18,7 +18,9 @@ export default function ProductDetailModal({
   // Custom configuration states
   const [weight, setWeight] = useState<string>('1.0 Kg');
   const [isEggless, setIsEggless] = useState<boolean>(false);
-  const [selectedShape, setSelectedShape] = useState<string>('');
+  const [selectedShape, setSelectedShape] = useState<string>(() =>
+    product ? getDefaultCakeShape(product) : 'Round',
+  );
   const [shapeError, setShapeError] = useState<string>('');
   const [selectedPot, setSelectedPot] = useState<string>('Mint Ceramic');
   const [customMessage, setCustomMessage] = useState<string>('');
@@ -41,7 +43,7 @@ export default function ProductDetailModal({
       const defaultWeights = sortWeights(baseWeights);
       setWeight(defaultWeights[0]);
       setIsEggless(false);
-      setSelectedShape('');
+      setSelectedShape(getDefaultCakeShape(product));
       setShapeError('');
       setSelectedPot('Mint Ceramic');
       setCustomMessage('');
@@ -314,21 +316,21 @@ export default function ProductDetailModal({
                 {requiresShapeSelection && (
                   <div
                     ref={shapeSectionRef}
-                    className={`mb-5 space-y-2 p-3 rounded-2xl border ${
+                    className={`mb-4 space-y-1.5 px-2.5 py-2 rounded-xl border ${
                       shapeError
                         ? 'bg-rose-50/70 border-rose-400'
-                        : 'bg-slate-50/70 border-slate-200'
+                        : 'bg-slate-50/60 border-slate-200/80'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-800">
-                        Select Cake Shape <span className="text-rose-600">*</span>
+                      <span className="text-[11px] font-extrabold text-slate-800">
+                        Cake Shape <span className="text-rose-600">*</span>
                       </span>
-                      <span className="text-[9px] font-black uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
-                        Mandatory
+                      <span className="text-[9px] font-bold text-pink-600">
+                        {selectedShape || getDefaultCakeShape(product)}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       {CAKE_SHAPES.map((shape) => {
                         const isActive = selectedShape === shape;
                         return (
@@ -339,9 +341,9 @@ export default function ProductDetailModal({
                               setSelectedShape(shape);
                               setShapeError('');
                             }}
-                            className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-bold border transition-all cursor-pointer ${
+                            className={`py-1 px-2.5 rounded-lg text-[10px] font-extrabold border transition-all cursor-pointer ${
                               isActive
-                                ? 'bg-pink-600 border-pink-600 text-white shadow-sm'
+                                ? 'bg-pink-600 border-pink-600 text-white shadow-xs'
                                 : 'bg-white border-slate-200 text-slate-700 hover:border-pink-300 hover:bg-pink-50/40'
                             }`}
                           >
@@ -351,7 +353,7 @@ export default function ProductDetailModal({
                       })}
                     </div>
                     {shapeError && (
-                      <p className="text-[10.5px] font-black text-rose-600">
+                      <p className="text-[10px] font-black text-rose-600">
                         ⚠️ {shapeError}
                       </p>
                     )}

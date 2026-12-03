@@ -39,6 +39,7 @@ import {
   DELIVERY_AGENTS,
   DeliveryAgent,
   isCakeProduct,
+  CAKE_SHAPES,
 } from "../types";
 import { ACCESSORY_ADDONS } from "../data";
 import SubcategoryEditor from "./SubcategoryEditor";
@@ -2727,6 +2728,7 @@ export default function AdminPanel({
     useState(false);
   const [newProdCategory, setNewProdCategory] = useState<CategoryID>("");
   const [newProdCategories, setNewProdCategories] = useState<string[]>([]);
+  const [newProdDefaultShape, setNewProdDefaultShape] = useState<string>("");
   const [newProdWeightPrices, setNewProdWeightPrices] = useState<
     Record<string, number>
   >({});
@@ -3226,6 +3228,7 @@ export default function AdminPanel({
       aboutProduct: newProdAboutProduct || undefined,
       deliveryCare: newProdDeliveryCare || undefined,
       adminNote: newProdAdminNote || undefined,
+      defaultShape: newProdDefaultShape || undefined,
       deliveryFee: newProdDeliveryFee
         ? parseFloat(newProdDeliveryFee)
         : undefined,
@@ -3282,6 +3285,7 @@ export default function AdminPanel({
     setNewProdNameCustomization(false);
     setNewProdIsPersonalisedBestSeller(false);
     setNewProdCategories([]);
+    setNewProdDefaultShape("");
     setNewProdWeightPrices({});
     setNewCustomWeightInput("");
     setNewProdCustomWeights([]);
@@ -5373,15 +5377,63 @@ export default function AdminPanel({
                               setNewProdCategories((prev) =>
                                 prev.includes("heart_shape") ? prev : [...prev, "heart_shape"],
                               );
+                              if (!newProdDefaultShape || newProdDefaultShape === "Round") {
+                                setNewProdDefaultShape("Heart Shape");
+                              }
                             } else {
                               setNewProdCategories((prev) =>
                                 prev.filter((c) => c !== "heart_shape"),
                               );
+                              if (newProdDefaultShape === "Heart Shape") {
+                                setNewProdDefaultShape("");
+                              }
                             }
                           }}
                           className="w-5 h-5 rounded border-rose-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
                         />
                       </div>
+
+                      {(newProdCategory === "cakes" ||
+                        newProdCategories.includes("cakes") ||
+                        newProdCategories.includes("heart_shape")) && (
+                        <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-2xl space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="font-extrabold text-slate-800 block text-[10px] uppercase">
+                              🎂 Default Cake Shape (Shown in Image)
+                            </label>
+                            <span className="text-[9px] font-bold text-slate-400">
+                              Auto = Round / Keyword
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setNewProdDefaultShape("")}
+                              className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border cursor-pointer ${
+                                !newProdDefaultShape
+                                  ? "bg-slate-900 text-white border-slate-900"
+                                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                              }`}
+                            >
+                              Auto (Round)
+                            </button>
+                            {CAKE_SHAPES.map((shape) => (
+                              <button
+                                key={shape}
+                                type="button"
+                                onClick={() => setNewProdDefaultShape(shape)}
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border cursor-pointer ${
+                                  newProdDefaultShape === shape
+                                    ? "bg-pink-600 text-white border-pink-600"
+                                    : "bg-white text-slate-600 border-slate-200 hover:bg-pink-50"
+                                }`}
+                              >
+                                {shape}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       <div className="space-y-1.5 p-3.5 bg-slate-50 border border-slate-200/60 rounded-2xl">
                         <label className="font-extrabold text-slate-700 block mb-0.5">
@@ -10559,9 +10611,17 @@ export default function AdminPanel({
                       editingProduct.category === "cakes" ||
                       nextCats.includes("cakes") ||
                       nextCats.includes("heart_shape");
+                    const nextDefaultShape = e.target.checked
+                      ? (!editingProduct.defaultShape || editingProduct.defaultShape === "Round"
+                          ? "Heart Shape"
+                          : editingProduct.defaultShape)
+                      : (editingProduct.defaultShape === "Heart Shape"
+                          ? undefined
+                          : editingProduct.defaultShape);
                     setEditingProduct({
                       ...editingProduct,
                       categories: nextCats,
+                      defaultShape: nextDefaultShape,
                       options: {
                         ...(editingProduct.options || {}),
                         hasWeightOptions: isCakeNow,
@@ -10573,6 +10633,58 @@ export default function AdminPanel({
                   className="w-5 h-5 rounded border-rose-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
                 />
               </div>
+
+              {(isCakeProduct(editingProduct) ||
+                editingProduct.options?.hasWeightOptions ||
+                editingProduct.options?.hasEgglessOption) && (
+                <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-2xl space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[10px] text-slate-800 font-extrabold uppercase block">
+                      🎂 Default Cake Shape (Shown in Image)
+                    </label>
+                    <span className="text-[9px] font-bold text-slate-400">
+                      Auto = Round / Keyword
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          defaultShape: undefined,
+                        })
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border cursor-pointer ${
+                        !editingProduct.defaultShape
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      Auto (Round)
+                    </button>
+                    {CAKE_SHAPES.map((shape) => (
+                      <button
+                        key={shape}
+                        type="button"
+                        onClick={() =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            defaultShape: shape,
+                          })
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border cursor-pointer ${
+                          editingProduct.defaultShape === shape
+                            ? "bg-pink-600 text-white border-pink-600"
+                            : "bg-white text-slate-600 border-slate-200 hover:bg-pink-50"
+                        }`}
+                      >
+                        {shape}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex items-center justify-between">
                 <div>

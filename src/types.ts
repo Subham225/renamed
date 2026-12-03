@@ -34,6 +34,7 @@ export interface Product {
   allowedWeights?: string[]; // E.g. ["0.5 Kg", "1.0 Kg"]
   addonProductIds?: string[]; // IDs of specific coupons or accessory items to recommend
   adminNote?: string; // Admin delivery note displayed in product catalog and checkout
+  defaultShape?: string; // Default cake shape matching product image ("Round", "Heart Shape", "Square", "Rectangle")
   isHidden?: boolean; // When true, product is unlisted/hidden from storefront
 }
 
@@ -100,6 +101,39 @@ export const CAKE_SHAPES = [
   "Square",
   "Rectangle",
 ] as const;
+
+export type CakeShape = (typeof CAKE_SHAPES)[number];
+
+export function getDefaultCakeShape(product?: Product | null): CakeShape {
+  if (!product) return "Round";
+  const explicit = (product.defaultShape || "").trim();
+  if ((CAKE_SHAPES as readonly string[]).includes(explicit)) {
+    return explicit as CakeShape;
+  }
+
+  const cats = [product.category || "", ...(product.categories || [])].map((c) =>
+    c.toLowerCase(),
+  );
+  const safeUrlText =
+    product.image && !product.image.startsWith("data:") ? product.image : "";
+  const combined =
+    `${product.name || ""} ${product.description || ""} ${product.aboutProduct || ""} ${product.id || ""} ${safeUrlText}`.toLowerCase();
+
+  if (
+    cats.includes("heart_shape") ||
+    /\bheart\b/i.test(product.name || "") ||
+    /\bheart[\s-]*(shape|shaped|cake)\b/i.test(combined)
+  ) {
+    return "Heart Shape";
+  }
+  if (/\bsquare\b/i.test(combined)) {
+    return "Square";
+  }
+  if (/\brectangl(e|ular)\b/i.test(combined)) {
+    return "Rectangle";
+  }
+  return "Round";
+}
 
 export function isCakeProduct(product: Product): boolean {
   if (!product) return false;

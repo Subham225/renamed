@@ -29,6 +29,7 @@ import {
   isBentoCakeProduct,
   isCakeProduct,
   CAKE_SHAPES,
+  getDefaultCakeShape,
   StoreConfig,
   sortWeights,
 } from "../types";
@@ -119,7 +120,9 @@ export default function ProductDetailPage({
     () => currentWeights[0] || "1.0 Kg",
   );
   const [isEggless, setIsEggless] = useState<boolean>(false);
-  const [selectedShape, setSelectedShape] = useState<string>("");
+  const [selectedShape, setSelectedShape] = useState<string>(() =>
+    getDefaultCakeShape(product),
+  );
   const [shapeError, setShapeError] = useState<string>("");
   const [selectedPot, setSelectedPot] = useState<string>("Mint Ceramic");
   const [customMessage, setCustomMessage] = useState<string>("");
@@ -178,7 +181,7 @@ export default function ProductDetailPage({
   useEffect(() => {
     setWeight(currentWeights[0] || "1.0 Kg");
     setIsEggless(false);
-    setSelectedShape("");
+    setSelectedShape(getDefaultCakeShape(product));
     setShapeError("");
     setSelectedPot("Mint Ceramic");
     setCustomMessage("");
@@ -661,21 +664,21 @@ export default function ProductDetailPage({
             {requiresShapeSelection && (
               <div
                 ref={shapeSectionRef}
-                className={`space-y-2 rounded-2xl p-3 border transition-colors ${
+                className={`space-y-1.5 rounded-xl px-2.5 py-2 border transition-colors ${
                   shapeError
                     ? "bg-rose-50/70 border-rose-400"
                     : "bg-slate-50/60 border-slate-200/80"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-slate-800">
-                    Select Cake Shape <span className="text-rose-600">*</span>
+                  <span className="text-[11px] font-extrabold text-slate-800">
+                    Cake Shape <span className="text-rose-600">*</span>
                   </span>
-                  <span className="text-[9px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
-                    Mandatory
+                  <span className="text-[9px] font-bold text-pink-600">
+                    {selectedShape || getDefaultCakeShape(product)}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 font-sans">
+                <div className="flex flex-wrap gap-1.5 font-sans">
                   {CAKE_SHAPES.map((shape) => {
                     const isActive = selectedShape === shape;
                     return (
@@ -687,7 +690,7 @@ export default function ProductDetailPage({
                           setSelectedShape(shape);
                           setShapeError("");
                         }}
-                        className={`py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold border transition-all cursor-pointer text-center ${
+                        className={`py-1 px-2.5 rounded-lg text-[10px] font-extrabold border transition-all cursor-pointer text-center ${
                           isActive
                             ? "bg-pink-600 border-pink-600 text-white shadow-xs"
                             : "bg-white border-slate-200 text-slate-700 hover:border-pink-300 hover:bg-pink-50/40"
@@ -699,7 +702,7 @@ export default function ProductDetailPage({
                   })}
                 </div>
                 {shapeError && (
-                  <p className="text-[10.5px] font-black text-rose-600">
+                  <p className="text-[10px] font-black text-rose-600">
                     ⚠️ {shapeError}
                   </p>
                 )}
