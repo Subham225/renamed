@@ -33,6 +33,7 @@ import {
   StoreConfig,
   isBentoCakeProduct,
   DeliveryAgent,
+  doesProductMatchCategoryStrict,
 } from "./types";
 
 import Header from "./components/Header";
@@ -1155,7 +1156,7 @@ export default function App() {
     if (!hiddenCategoryIds.has("photo_to_art")) checkSub(storeConfig?.photoToArtSubcategories);
     if (!hiddenCategoryIds.has("hand_crafts")) checkSub(storeConfig?.handCraftSubcategories);
     if (!hiddenCategoryIds.has("new_year")) checkSub(storeConfig?.newYearSubcategories);
-    if (!hiddenCategoryIds.has("birthday") && !hiddenCategoryIds.has("birthday_cakes")) {
+    if (!hiddenCategoryIds.has("birthday")) {
       if (storeConfig?.birthdayCuration) {
         const bc = storeConfig.birthdayCuration;
         checkSub(bc.quickCategories);
@@ -1331,156 +1332,11 @@ export default function App() {
         return false;
       }
 
-      // 1. Category Filter
+      // 1. Strict Category Filter (no keyword guessing)
       if (selectedCategory) {
-        // Check if storeConfig has explicitly assigned products for this category
-        const findAssignedProductIds = (
-          catId: string,
-        ): string[] | undefined => {
-          if (!storeConfig) return undefined;
-          const subLists = [
-            storeConfig.giftSubcategories,
-            storeConfig.cakeSubcategories,
-            storeConfig.flowerSubcategories,
-            storeConfig.plantSubcategories,
-            storeConfig.chocolateSubcategories,
-            storeConfig.anniversarySubcategories,
-            storeConfig.personalizedSubcategories,
-            storeConfig.dewaliSubcategories,
-            storeConfig.rakhiSubcategories,
-            storeConfig.photoToArtSubcategories,
-            storeConfig.handCraftSubcategories,
-            storeConfig.newYearSubcategories,
-            storeConfig.decorationSubcategories,
-            storeConfig.tastePickSubcategories,
-          ];
-          for (const sub of subLists) {
-            const match = sub?.find((t) => t.id === catId);
-            if (match?.productIds && match.productIds.length > 0)
-              return match.productIds;
-          }
-          return undefined;
-        };
-
-        const assignedIds = findAssignedProductIds(selectedCategory);
-        let belongsToCat = false;
-        if (assignedIds && assignedIds.length > 0) {
-          belongsToCat = assignedIds.includes(prod.id);
-        } else if (selectedCategory === "two_hours_delivery") {
-          belongsToCat = !!prod.isTwoHourDelivery;
-        } else if (selectedCategory === "anniversary_cakes") {
-          belongsToCat =
-            (prod.category === "cakes" || prod.categories?.includes("cakes") || prod.name.toLowerCase().includes("cake")) &&
-            (prod.category === "anniversary" ||
-              prod.categories?.includes("anniversary") ||
-              prod.categories?.includes("anniversary_cakes") ||
-              prod.name.toLowerCase().includes("anniversary"));
-        } else if (selectedCategory === "heart_shape") {
-          belongsToCat =
-            prod.category === "heart_shape" ||
-            !!prod.categories?.includes("heart_shape") ||
-            ((prod.category === "cakes" || !!prod.categories?.includes("cakes") || prod.name.toLowerCase().includes("cake")) &&
-              (prod.name.toLowerCase().includes("heart") || !!prod.description?.toLowerCase().includes("heart shape")));
-        } else if (
-          prod.category === selectedCategory ||
-          (prod.categories && prod.categories.includes(selectedCategory))
-        ) {
-          // Direct category or secondary category match has priority (manually set in Admin Panel)
-          belongsToCat = true;
-        } else if (selectedCategory === "photo_cake") {
-          // Fallback matching logic for sub-categories
-          const matched =
-            prod.id.toLowerCase().includes("photo") ||
-            prod.name.toLowerCase().includes("photo") ||
-            !!prod.options?.hasPhotoUpload;
-          belongsToCat = matched && prod.category === "cakes";
-        } else if (selectedCategory === "bento_cake") {
-          const matched =
-            prod.id.toLowerCase().includes("bento") ||
-            prod.name.toLowerCase().includes("bento") ||
-            prod.id.toLowerCase().includes("strawberry") ||
-            prod.id.toLowerCase().includes("butterscotch");
-          belongsToCat = matched && prod.category === "cakes";
-        } else if (selectedCategory === "pinata_cake") {
-          const matched =
-            prod.id.toLowerCase().includes("pinata") ||
-            prod.name.toLowerCase().includes("pinata") ||
-            prod.id.toLowerCase().includes("ganache") ||
-            prod.id.toLowerCase().includes("golden");
-          belongsToCat = matched && prod.category === "cakes";
-        } else if (selectedCategory === "kids_cake") {
-          const matched =
-            prod.id.toLowerCase().includes("kids") ||
-            prod.name.toLowerCase().includes("kids") ||
-            prod.name.toLowerCase().includes("rainbow") ||
-            prod.id.toLowerCase().includes("forest") ||
-            prod.id.toLowerCase().includes("velvet");
-          belongsToCat = matched && prod.category === "cakes";
-        } else if (selectedCategory === "flower_combos") {
-          // Combos Sub-categories matchers
-          belongsToCat =
-            prod.category === "combos" &&
-            (prod.name.toLowerCase().includes("flower") ||
-              prod.name.toLowerCase().includes("rose") ||
-              prod.id.toLowerCase().includes("rose"));
-        } else if (selectedCategory === "cake_combos") {
-          belongsToCat =
-            prod.category === "combos" &&
-            (prod.name.toLowerCase().includes("cake") ||
-              prod.id.toLowerCase().includes("cake"));
-        } else if (selectedCategory === "chocolate_flower") {
-          belongsToCat =
-            prod.category === "chocolates" ||
-            prod.category === "flowers" ||
-            prod.id.includes("choc") ||
-            prod.id.includes("flower");
-        } else if (selectedCategory === "personalised_combos") {
-          belongsToCat =
-            prod.category === "personalized_gifts" ||
-            prod.category === "combos" ||
-            !!prod.options?.hasPhotoUpload;
-        } else if (
-          ["special_chocolate", "sweets", "dryfruits", "diya_candle"].includes(
-            selectedCategory,
-          )
-        ) {
-          belongsToCat =
-            prod.category === "dewali" &&
-            (prod.categories?.includes(selectedCategory) ||
-              prod.name.toLowerCase().includes(selectedCategory.split("_")[0]));
-        } else if (
-          [
-            "rakhi_dryfruits",
-            "bhai_vhabi_rakhi",
-            "rakhi_sweets",
-            "rakhi_chocolate",
-          ].includes(selectedCategory)
-        ) {
-          belongsToCat =
-            prod.category === "rakhi" &&
-            (prod.categories?.includes(selectedCategory) ||
-              prod.name.toLowerCase().includes(selectedCategory.split("_")[0]));
-        } else if (
-          ["water_colour", "oil_painting", "sketch", "acrylic"].includes(
-            selectedCategory,
-          )
-        ) {
-          belongsToCat =
-            prod.category === "photo_to_art" &&
-            (prod.categories?.includes(selectedCategory) ||
-              prod.name.toLowerCase().includes(selectedCategory.split("_")[0]));
-        } else if (
-          ["key_ring", "jewellery", "clay_art", "resin_art"].includes(
-            selectedCategory,
-          )
-        ) {
-          belongsToCat =
-            prod.category === "hand_crafts" &&
-            (prod.categories?.includes(selectedCategory) ||
-              prod.name.toLowerCase().includes(selectedCategory.split("_")[0]));
+        if (!doesProductMatchCategoryStrict(prod, selectedCategory, storeConfig)) {
+          return false;
         }
-
-        if (!belongsToCat) return false;
       }
 
       // 2. Search Text Query Filter
@@ -1518,6 +1374,10 @@ export default function App() {
 
     // Sub-categories fallback names
     const subNames: Record<string, string> = {
+      birthday_cakes: "All Birthday Cakes",
+      birthday_flowers: "All Birthday Flowers",
+      anniversary_cakes: "All Anniversary Cakes",
+      heart_shape: "Heart Shape Cakes",
       photo_cake: "Photo Cakes",
       bento_cake: "Bento Cakes",
       pinata_cake: "Pinata Cakes",
@@ -1949,11 +1809,16 @@ export default function App() {
             storeConfig?.tastePickSubcategories?.find((c) => c.id === selectedCategory)?.name ||
             storeConfig?.tastePickCategories?.find((c) => c.id === selectedCategory)?.name ||
             storeConfig?.quickCakeCategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.birthdayCuration?.quickCategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.birthdayCuration?.premiumCategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.birthdayCuration?.flowersByTypeCategories?.find((c) => c.id === selectedCategory)?.name ||
+            storeConfig?.birthdayCuration?.exploreGiftsCategories?.find((c) => c.id === selectedCategory)?.name ||
             categoriesCatalog.find((c) => c.id === selectedCategory)?.name ||
             {
               two_hours_delivery: "2 Hours Express Delivery",
               birthday: "Birthday Special Gifts & Cakes",
               birthday_cakes: "All Birthday Cakes",
+              birthday_flowers: "All Birthday Flowers",
               anniversary_cakes: "All Anniversary Cakes",
               heart_shape: "Heart Shape Cakes",
               cakes_all: "All Cakes",
@@ -2014,6 +1879,15 @@ export default function App() {
             storeConfig?.tastePickSubcategories?.find((c) => c.id === selectedCategory)?.image ||
             storeConfig?.tastePickCategories?.find((c) => c.id === selectedCategory)?.image ||
             storeConfig?.quickCakeCategories?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.birthdayCuration?.quickCategories?.find(
+              (c) =>
+                c.id === selectedCategory ||
+                (selectedCategory === "birthday_flowers" && c.id === "flowers") ||
+                (selectedCategory === "birthday_cakes" && c.id === "cakes"),
+            )?.image ||
+            storeConfig?.birthdayCuration?.premiumCategories?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.birthdayCuration?.flowersByTypeCategories?.find((c) => c.id === selectedCategory)?.image ||
+            storeConfig?.birthdayCuration?.exploreGiftsCategories?.find((c) => c.id === selectedCategory)?.image ||
             categoriesCatalog.find((c) => c.id === selectedCategory)?.image
           }
           products={visibleProductsCatalog}

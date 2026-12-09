@@ -12,7 +12,14 @@ import {
   Clock,
   Heart,
 } from "lucide-react";
-import { Product, StoreConfig, CategoryID, StoreConfigItem } from "../types";
+import {
+  Product,
+  StoreConfig,
+  CategoryID,
+  StoreConfigItem,
+  doesProductMatchCategoryStrict,
+  hasExactCategoryTag,
+} from "../types";
 
 interface FlowerCategoryLandingProps {
   products: Product[];
@@ -122,18 +129,22 @@ export default function FlowerCategoryLanding({
     title: fc?.plantsPromoBannerTitle || "Plants that grow love",
   };
 
-  // Filter flower products
+  // Filter flower products strictly (Admin-curated or exact-tagged)
+  const flowerCuratedIds = new Set<string>();
+  [
+    ...trendingCategories,
+    ...byTypeCategories,
+    ...byColorCategories,
+    ...byCollectionCategories,
+    ...premiumFlowersCategories,
+    ...luxuryPairings,
+    ...byOccasionCategories,
+  ].forEach((item) => item.productIds?.forEach((id) => flowerCuratedIds.add(id)));
+
   const flowerProducts = products.filter((p) => {
     const isFlowerCat =
-      p.category === "flowers" ||
-      (p.categories && p.categories.includes("flowers")) ||
-      p.name.toLowerCase().includes("flower") ||
-      p.name.toLowerCase().includes("rose") ||
-      p.name.toLowerCase().includes("bouquet") ||
-      p.name.toLowerCase().includes("orchid") ||
-      p.name.toLowerCase().includes("lily") ||
-      p.name.toLowerCase().includes("gerbera");
-    
+      hasExactCategoryTag(p, "flowers") || flowerCuratedIds.has(p.id);
+
     if (!isFlowerCat) return false;
 
     if (searchQuery.trim()) {
@@ -154,15 +165,11 @@ export default function FlowerCategoryLanding({
         ...byOccasionCategories,
       ];
       const activeItem = allCurationItems.find((i) => i.id === selectedFilter);
-      if (activeItem && activeItem.productIds && activeItem.productIds.length > 0) {
-        return activeItem.productIds.includes(p.id);
-      }
-
-      const filterKey = selectedFilter.toLowerCase();
-      return (
-        p.name.toLowerCase().includes(filterKey) ||
-        p.category.toLowerCase().includes(filterKey) ||
-        (p.categories && p.categories.some((c) => c.toLowerCase().includes(filterKey)))
+      return doesProductMatchCategoryStrict(
+        p,
+        selectedFilter,
+        storeConfig,
+        activeItem?.productIds,
       );
     }
 

@@ -39,6 +39,7 @@ import {
   DELIVERY_AGENTS,
   DeliveryAgent,
   isCakeProduct,
+  hasExactCategoryTag,
   CAKE_SHAPES,
 } from "../types";
 import { ACCESSORY_ADDONS } from "../data";
@@ -1430,6 +1431,8 @@ function CurationProductMapper({
   const subCategories = isBirthday
     ? [
         { id: "birthday", label: "🎁 All Birthday Products", mainTag: "birthday" },
+        { id: "birthday_cakes", label: "🎂 All Birthday Cakes", mainTag: "birthday_cakes" },
+        { id: "birthday_flowers", label: "🌸 All Birthday Flowers", mainTag: "birthday_flowers" },
         { id: "for_him", label: "👨 Gifts For Him", mainTag: "for_him" },
         { id: "for_her", label: "👩 Gifts For Her", mainTag: "for_her" },
         { id: "premium_flowers", label: "🌸 Premium Flowers", mainTag: "premium_flowers" },
@@ -1481,6 +1484,23 @@ function CurationProductMapper({
   const isProductTagged = (p: Product, tag: string) => {
     if (p.category === tag) return true;
     if (p.categories && p.categories.includes(tag)) return true;
+    if (
+      tag === "birthday_cakes" &&
+      hasExactCategoryTag(p, "birthday") &&
+      isCakeProduct(p) &&
+      p.category !== "flowers" &&
+      p.category !== "combos" &&
+      p.category !== "accessories"
+    ) {
+      return true;
+    }
+    if (
+      tag === "birthday_flowers" &&
+      hasExactCategoryTag(p, "birthday") &&
+      hasExactCategoryTag(p, "flowers")
+    ) {
+      return true;
+    }
     if (tag === "for_him" && (p.category === "him" || p.categories?.includes("him") || p.categories?.includes("men"))) return true;
     if (tag === "for_her" && (p.category === "her" || p.categories?.includes("her") || p.categories?.includes("women"))) return true;
     if (tag === "kids" && (p.category === "1st_birthday" || p.categories?.includes("1st_birthday") || p.categories?.includes("kids_cakes"))) return true;
@@ -1866,6 +1886,16 @@ function BirthdayCurationTab({
                   }}
                   className="w-full text-xs font-mono p-2 bg-white border border-slate-200 rounded-xl"
                 />
+                {(item.id === "flowers" || item.id === "birthday_flowers") && (
+                  <p className="text-[9.5px] font-bold text-emerald-700 mt-1">
+                    Opens <strong>All Birthday Flowers</strong> (<code>birthday_flowers</code>). Select flowers below!
+                  </p>
+                )}
+                {(item.id === "cakes" || item.id === "birthday_cakes") && (
+                  <p className="text-[9.5px] font-bold text-amber-700 mt-1">
+                    Opens <strong>All Birthday Cakes</strong> (<code>birthday_cakes</code>). Select cakes below!
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1908,6 +1938,35 @@ function BirthdayCurationTab({
                   className="w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[9px] file:font-black file:bg-amber-50 file:text-amber-800"
                 />
               </div>
+
+              {products && products.length > 0 && (
+                <AdminVisualProductPicker
+                  products={products}
+                  selectedIds={item.productIds || []}
+                  title={
+                    item.id === "flowers" || item.id === "birthday_flowers"
+                      ? "Birthday Flowers (All Birthday Flowers)"
+                      : item.id === "cakes" || item.id === "birthday_cakes"
+                      ? "Birthday Cakes (All Birthday Cakes)"
+                      : item.name
+                  }
+                  cakeOnlyDefault={
+                    item.id === "cakes" ||
+                    item.id === "birthday_cakes" ||
+                    item.id === "premium_cakes"
+                  }
+                  onToggle={(prodId) => {
+                    const currentIds = item.productIds || [];
+                    const exists = currentIds.includes(prodId);
+                    const nextIds = exists
+                      ? currentIds.filter((id) => id !== prodId)
+                      : [...currentIds, prodId];
+                    const next = [...list];
+                    next[idx] = { ...next[idx], productIds: nextIds };
+                    onUpdateList(next);
+                  }}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -2982,6 +3041,9 @@ export default function AdminPanel({
       { id: "pinata_cake", name: "Pinata Cakes (Cake Subcategory)" },
       { id: "kids_cake", name: "Kids Cakes (Cake Subcategory)" },
       { id: "heart_shape", name: "Heart Shape Cakes (Cake Subcategory)" },
+      { id: "birthday_cakes", name: "All Birthday Cakes (Birthday)" },
+      { id: "birthday_flowers", name: "All Birthday Flowers (Birthday)" },
+      { id: "anniversary_cakes", name: "All Anniversary Cakes (Anniversary)" },
       { id: "anniversary", name: "Anniversary Celebration / Cakes" },
       { id: "birthday_decoration", name: "Birthday Decoration (Decoration)" },
       { id: "anniversary_romantic_decoration", name: "Anniversary Romantic Decoration (Decoration)" },
@@ -3213,7 +3275,9 @@ export default function AdminPanel({
     const hasWeightOptions =
       newProdCategory === "cakes" ||
       newProdCategories.includes("cakes") ||
-      newProdCategories.includes("heart_shape");
+      newProdCategories.includes("heart_shape") ||
+      newProdCategories.includes("birthday_cakes") ||
+      newProdCategories.includes("anniversary_cakes");
     const newProduct: Product = {
       id: generatedId,
       name: newProdName,
@@ -5395,7 +5459,9 @@ export default function AdminPanel({
 
                       {(newProdCategory === "cakes" ||
                         newProdCategories.includes("cakes") ||
-                        newProdCategories.includes("heart_shape")) && (
+                        newProdCategories.includes("heart_shape") ||
+                        newProdCategories.includes("birthday_cakes") ||
+                        newProdCategories.includes("anniversary_cakes")) && (
                         <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-2xl space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <label className="font-extrabold text-slate-800 block text-[10px] uppercase">
@@ -10610,7 +10676,9 @@ export default function AdminPanel({
                     const isCakeNow =
                       editingProduct.category === "cakes" ||
                       nextCats.includes("cakes") ||
-                      nextCats.includes("heart_shape");
+                      nextCats.includes("heart_shape") ||
+                      nextCats.includes("birthday_cakes") ||
+                      nextCats.includes("anniversary_cakes");
                     const nextDefaultShape = e.target.checked
                       ? (!editingProduct.defaultShape || editingProduct.defaultShape === "Round"
                           ? "Heart Shape"
@@ -10778,7 +10846,9 @@ export default function AdminPanel({
                             const isCakeNow =
                               editingProduct.category === "cakes" ||
                               nextList.includes("cakes") ||
-                              nextList.includes("heart_shape");
+                              nextList.includes("heart_shape") ||
+                              nextList.includes("birthday_cakes") ||
+                              nextList.includes("anniversary_cakes");
                             const isPersonalisedNow =
                               editingProduct.category ===
                                 "personalized_gifts" ||

@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Star, ArrowRight, ShieldCheck, Clock, Cake as CakeIcon, Heart, Sparkles, Gift, Flame } from "lucide-react";
-import { Product, StoreConfig, CategoryID, getWeightPrice, getStartingWeight } from "../types";
+import {
+  Product,
+  StoreConfig,
+  CategoryID,
+  getWeightPrice,
+  getStartingWeight,
+  doesProductMatchCategoryStrict,
+} from "../types";
 import HorizontalScrollRow from "./HorizontalScrollRow";
 
 interface CakeCategoryLandingProps {
@@ -21,27 +28,43 @@ export default function CakeCategoryLanding({
   const [sliceTab, setSliceTab] = useState<"birthday" | "anniversary">("birthday");
   const [celebrationTab, setCelebrationTab] = useState<"photo" | "designer">("photo");
 
-  // Filter products by helper
-  const cakeProducts = products.filter(
-    (p) =>
-      p.category === "cakes" ||
-      (p.categories && p.categories.includes("cakes")) ||
-      p.name.toLowerCase().includes("cake")
+  // Filter cake products strictly (no keyword leaks from combos/accessories)
+  const cakeProducts = products.filter((p) =>
+    doesProductMatchCategoryStrict(p, "cakes_all", storeConfig),
   );
 
-  // Helper product arrays
-  const bestSellers = cakeProducts.filter((p) => (p.rating && p.rating >= 4.7) || p.isPersonalisedBestSeller).slice(0, 10);
-  const signatureCakes = cakeProducts
-    .filter((p) => p.price >= 599 || p.name.toLowerCase().includes("truffle") || p.name.toLowerCase().includes("belgian") || p.name.toLowerCase().includes("velvet") || p.name.toLowerCase().includes("designer") || p.name.toLowerCase().includes("bento"))
-    .filter((p) => !bestSellers.slice(0, 3).some((b) => b.id === p.id))
-    .concat(cakeProducts.filter((p) => !bestSellers.some((b) => b.id === p.id)))
+  // Strictly curated / tagged product arrays (zero random filler padding or title guessing)
+  const bestSellers = cakeProducts
+    .filter((p) => (p.rating && p.rating >= 4.7) || p.isPersonalisedBestSeller)
     .slice(0, 10);
-  
-  const birthdayCakes = cakeProducts.filter((p) => p.name.toLowerCase().includes("birthday") || p.category === "birthday" || (p.categories && p.categories.includes("birthday"))).concat(cakeProducts.slice(0, 6)).slice(0, 8);
-  const anniversaryCakes = cakeProducts.filter((p) => p.category === "anniversary" || (p.categories && (p.categories.includes("anniversary") || p.categories.includes("anniversary_cakes"))) || p.name.toLowerCase().includes("anniversary") || p.name.toLowerCase().includes("heart") || p.name.toLowerCase().includes("rose")).concat(cakeProducts.slice(2, 8)).slice(0, 8);
+  const signatureCakes = cakeProducts
+    .filter(
+      (p) =>
+        (p.price >= 599 ||
+          p.categories?.includes("signature_cake") ||
+          p.categories?.includes("premium_cakes")) &&
+        !bestSellers.slice(0, 3).some((b) => b.id === p.id),
+    )
+    .slice(0, 10);
 
-  const photoCakes = cakeProducts.filter((p) => p.name.toLowerCase().includes("photo") || (p.categories && p.categories.includes("photo_cake")));
-  const designerCakes = cakeProducts.filter((p) => p.name.toLowerCase().includes("designer") || p.name.toLowerCase().includes("pinata") || p.name.toLowerCase().includes("bento")).concat(cakeProducts.slice(3, 9)).slice(0, 8);
+  const birthdayCakes = cakeProducts
+    .filter((p) => doesProductMatchCategoryStrict(p, "birthday_cakes", storeConfig))
+    .slice(0, 8);
+  const anniversaryCakes = cakeProducts
+    .filter((p) => doesProductMatchCategoryStrict(p, "anniversary_cakes", storeConfig))
+    .slice(0, 8);
+
+  const photoCakes = cakeProducts.filter((p) =>
+    doesProductMatchCategoryStrict(p, "photo_cake", storeConfig),
+  );
+  const designerCakes = cakeProducts
+    .filter(
+      (p) =>
+        doesProductMatchCategoryStrict(p, "bento_cake", storeConfig) ||
+        doesProductMatchCategoryStrict(p, "pinata_cake", storeConfig) ||
+        p.categories?.includes("designer_cake"),
+    )
+    .slice(0, 8);
 
   // Quick Circular Categories
   const defaultQuickCategories = [
@@ -464,9 +487,15 @@ export default function CakeCategoryLanding({
           </button>
         </div>
 
-        <HorizontalScrollRow className="flex gap-3 overflow-x-auto scrollbar-none pb-2 pt-1">
-          {(sliceTab === "birthday" ? birthdayCakes : anniversaryCakes).map(renderProductCard)}
-        </HorizontalScrollRow>
+        {(sliceTab === "birthday" ? birthdayCakes : anniversaryCakes).length === 0 ? (
+          <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs font-bold text-slate-400">
+            No {sliceTab === "birthday" ? "Birthday" : "Anniversary"} cakes assigned yet.
+          </div>
+        ) : (
+          <HorizontalScrollRow className="flex gap-3 overflow-x-auto scrollbar-none pb-2 pt-1">
+            {(sliceTab === "birthday" ? birthdayCakes : anniversaryCakes).map(renderProductCard)}
+          </HorizontalScrollRow>
+        )}
       </div>
 
       {/* 9. YOUR TASTE, YOUR PICK GRID */}
@@ -591,9 +620,15 @@ export default function CakeCategoryLanding({
           </button>
         </div>
 
-        <HorizontalScrollRow className="flex gap-3 overflow-x-auto scrollbar-none pb-2 pt-1">
-          {(celebrationTab === "photo" ? photoCakes : designerCakes).map(renderProductCard)}
-        </HorizontalScrollRow>
+        {(celebrationTab === "photo" ? photoCakes : designerCakes).length === 0 ? (
+          <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-6 text-center text-xs font-bold text-slate-400">
+            No {celebrationTab === "photo" ? "Photo" : "Designer"} cakes assigned yet.
+          </div>
+        ) : (
+          <HorizontalScrollRow className="flex gap-3 overflow-x-auto scrollbar-none pb-2 pt-1">
+            {(celebrationTab === "photo" ? photoCakes : designerCakes).map(renderProductCard)}
+          </HorizontalScrollRow>
+        )}
       </div>
 
       {/* 13. BEST PICKS FOR CAKES (2-Column Product Grid) */}

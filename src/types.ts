@@ -163,25 +163,35 @@ export function isCakeProduct(product: Product): boolean {
   const hasExplicitCakeTag =
     cat === "cakes" ||
     cats.includes("cakes") ||
+    cat === "heart_shape" ||
     cats.includes("heart_shape") ||
+    cat === "photo_cake" ||
     cats.includes("photo_cake") ||
+    cat === "bento_cake" ||
     cats.includes("bento_cake") ||
+    cat === "pinata_cake" ||
     cats.includes("pinata_cake") ||
+    cat === "kids_cake" ||
     cats.includes("kids_cake") ||
+    cat === "birthday_cakes" ||
+    cats.includes("birthday_cakes") ||
+    cat === "anniversary_cakes" ||
+    cats.includes("anniversary_cakes") ||
     cats.includes("cakes_for_him") ||
     cats.includes("cakes_for_her") ||
+    cat.startsWith("taste_") ||
     cats.some((c) => c.startsWith("taste_"));
 
   if (hasExplicitCakeTag) {
     return true;
   }
 
-  if (product.options?.hasWeightOptions || product.options?.hasEgglessOption) {
-    return true;
+  if (cat === "accessories" || nonCakeCats.has(cat)) {
+    return false;
   }
 
-  if (nonCakeCats.has(cat)) {
-    return false;
+  if (product.options?.hasWeightOptions || product.options?.hasEgglessOption) {
+    return true;
   }
 
   const isNonCakeItem =
@@ -201,6 +211,229 @@ export function isCakeProduct(product: Product): boolean {
   }
 
   return name.includes("cake") || id.includes("cake");
+}
+
+export function hasExactCategoryTag(product: Product, tag: string): boolean {
+  if (!product || !tag) return false;
+  if (product.category === tag) return true;
+  return Boolean(product.categories && product.categories.includes(tag));
+}
+
+export function getAssignedProductIdsForCategory(
+  storeConfig: StoreConfig | undefined | null,
+  categoryId: string,
+): string[] {
+  if (!storeConfig || !categoryId) return [];
+  const collected = new Set<string>();
+
+  const addIds = (ids?: string[]) => {
+    if (!ids) return;
+    for (const id of ids) {
+      if (id) collected.add(id);
+    }
+  };
+
+  const scanItems = (
+    items: StoreConfigItem[] | undefined,
+    targetIds: string[],
+  ) => {
+    if (!items) return;
+    for (const item of items) {
+      if (item && targetIds.includes(item.id)) {
+        addIds(item.productIds);
+      }
+    }
+  };
+
+  // Birthday Curation quickCategories map "cakes" -> "birthday_cakes" and "flowers" -> "birthday_flowers"
+  if (storeConfig.birthdayCuration) {
+    const bc = storeConfig.birthdayCuration;
+    if (categoryId === "birthday_cakes") {
+      scanItems(bc.quickCategories, ["birthday_cakes", "cakes"]);
+    } else if (categoryId === "birthday_flowers") {
+      scanItems(bc.quickCategories, ["birthday_flowers", "flowers"]);
+    } else if (categoryId !== "cakes" && categoryId !== "flowers") {
+      scanItems(bc.quickCategories, [categoryId]);
+    }
+    scanItems(bc.premiumCategories, [categoryId]);
+    scanItems(bc.flowersByTypeCategories, [categoryId]);
+    scanItems(bc.exploreGiftsCategories, [categoryId]);
+  }
+
+  // Cake Landing Curations (quickCakeCategories uses "cakes", "birthday", "anniversary")
+  if (categoryId === "birthday_cakes") {
+    scanItems(storeConfig.quickCakeCategories, ["birthday_cakes", "birthday"]);
+  } else if (categoryId === "anniversary_cakes") {
+    scanItems(storeConfig.quickCakeCategories, [
+      "anniversary_cakes",
+      "anniversary",
+    ]);
+  } else if (categoryId === "cakes_all" || categoryId === "all_cakes") {
+    scanItems(storeConfig.quickCakeCategories, [
+      "cakes_all",
+      "all_cakes",
+      "cakes",
+    ]);
+  } else if (categoryId !== "birthday" && categoryId !== "anniversary") {
+    scanItems(storeConfig.quickCakeCategories, [categoryId]);
+  }
+
+  scanItems(storeConfig.iconicFlavors, [categoryId]);
+  scanItems(storeConfig.tastePickCategories, [categoryId]);
+  scanItems(storeConfig.tastePickSubcategories, [categoryId]);
+  scanItems(storeConfig.photoCakesBannerItems, [categoryId]);
+
+  if (storeConfig.flowerCuration) {
+    const fc = storeConfig.flowerCuration;
+    scanItems(fc.trendingCategories, [categoryId]);
+    scanItems(fc.byTypeCategories, [categoryId]);
+    scanItems(fc.byColorCategories, [categoryId]);
+    scanItems(fc.byCollectionCategories, [categoryId]);
+    scanItems(fc.premiumFlowersCategories, [categoryId]);
+    scanItems(fc.luxuryPairings, [categoryId]);
+    scanItems(fc.byOccasionCategories, [categoryId]);
+  }
+
+  if (storeConfig.plantCuration) {
+    const pc = storeConfig.plantCuration;
+    scanItems(pc.quickCategories, [categoryId]);
+    scanItems(pc.plantsByTypeCategories, [categoryId]);
+    scanItems(pc.plantsByLocationCategories, [categoryId]);
+    scanItems(pc.explorePlantersCategories, [categoryId]);
+  }
+
+  const subLists = [
+    storeConfig.giftSubcategories,
+    storeConfig.cakeSubcategories,
+    storeConfig.flowerSubcategories,
+    storeConfig.plantSubcategories,
+    storeConfig.chocolateSubcategories,
+    storeConfig.anniversarySubcategories,
+    storeConfig.personalizedSubcategories,
+    storeConfig.dewaliSubcategories,
+    storeConfig.rakhiSubcategories,
+    storeConfig.photoToArtSubcategories,
+    storeConfig.handCraftSubcategories,
+    storeConfig.newYearSubcategories,
+    storeConfig.decorationSubcategories,
+  ];
+  for (const sub of subLists) {
+    scanItems(sub, [categoryId]);
+  }
+
+  return Array.from(collected);
+}
+
+export function doesProductMatchCategoryStrict(
+  prod: Product,
+  categoryId: string,
+  storeConfig?: StoreConfig | null,
+  assignedIdsOverride?: string[],
+): boolean {
+  if (!prod || !categoryId) return false;
+
+  const assignedIds =
+    assignedIdsOverride ?? getAssignedProductIdsForCategory(storeConfig, categoryId);
+  const isAssigned = assignedIds.includes(prod.id);
+
+  if (categoryId === "two_hours_delivery") {
+    return (
+      Boolean(prod.isTwoHourDelivery) ||
+      isAssigned ||
+      hasExactCategoryTag(prod, "two_hours_delivery")
+    );
+  }
+
+  if (categoryId === "cakes_all" || categoryId === "all_cakes") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "cakes") ||
+      (isCakeProduct(prod) &&
+        prod.category !== "combos" &&
+        prod.category !== "accessories")
+    );
+  }
+
+  if (categoryId === "birthday_cakes") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "birthday_cakes") ||
+      (hasExactCategoryTag(prod, "birthday") &&
+        isCakeProduct(prod) &&
+        prod.category !== "flowers" &&
+        prod.category !== "combos" &&
+        prod.category !== "accessories")
+    );
+  }
+
+  if (categoryId === "birthday_flowers") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "birthday_flowers") ||
+      (hasExactCategoryTag(prod, "birthday") &&
+        hasExactCategoryTag(prod, "flowers"))
+    );
+  }
+
+  if (categoryId === "anniversary_cakes") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "anniversary_cakes") ||
+      (hasExactCategoryTag(prod, "anniversary") &&
+        isCakeProduct(prod) &&
+        prod.category !== "flowers" &&
+        prod.category !== "combos" &&
+        prod.category !== "accessories")
+    );
+  }
+
+  if (categoryId === "heart_shape") {
+    return isAssigned || hasExactCategoryTag(prod, "heart_shape");
+  }
+
+  if (categoryId === "birthday") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "birthday") ||
+      hasExactCategoryTag(prod, "birthday_cakes") ||
+      hasExactCategoryTag(prod, "birthday_flowers")
+    );
+  }
+
+  if (categoryId.startsWith("taste_")) {
+    return (
+      (isAssigned || hasExactCategoryTag(prod, categoryId)) &&
+      isCakeProduct(prod)
+    );
+  }
+
+  if (categoryId === "gifts_for_him" || categoryId === "for_him" || categoryId === "him") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "gifts_for_him") ||
+      hasExactCategoryTag(prod, "for_him") ||
+      hasExactCategoryTag(prod, "him")
+    );
+  }
+
+  if (categoryId === "gifts_for_her" || categoryId === "for_her" || categoryId === "her") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "gifts_for_her") ||
+      hasExactCategoryTag(prod, "for_her") ||
+      hasExactCategoryTag(prod, "her")
+    );
+  }
+
+  if (categoryId === "personalized" || categoryId === "personalized_gifts") {
+    return (
+      isAssigned ||
+      hasExactCategoryTag(prod, "personalized") ||
+      hasExactCategoryTag(prod, "personalized_gifts")
+    );
+  }
+
+  return isAssigned || hasExactCategoryTag(prod, categoryId);
 }
 
 export function sortWeights(weights: string[]): string[] {

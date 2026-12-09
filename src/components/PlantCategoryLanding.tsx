@@ -7,7 +7,14 @@ import {
   Clock,
   Leaf,
 } from "lucide-react";
-import { Product, StoreConfig, CategoryID, StoreConfigItem } from "../types";
+import {
+  Product,
+  StoreConfig,
+  CategoryID,
+  StoreConfigItem,
+  doesProductMatchCategoryStrict,
+  hasExactCategoryTag,
+} from "../types";
 
 interface PlantCategoryLandingProps {
   products: Product[];
@@ -92,19 +99,18 @@ export default function PlantCategoryLanding({
         { id: "plant_hampers", name: "Plant Combos", image: "https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=400&q=80" },
       ];
 
-  // Filter products for Plants
+  // Filter products for Plants strictly (Admin-curated or exact-tagged)
+  const plantCuratedIds = new Set<string>();
+  [
+    ...quickCategories,
+    ...plantsByTypeCategories,
+    ...plantsByLocationCategories,
+    ...explorePlantersCategories,
+  ].forEach((item) => item.productIds?.forEach((id) => plantCuratedIds.add(id)));
+
   const plantProducts = products.filter((p) => {
     const isPlantCat =
-      p.category === "plants" ||
-      (p.categories && p.categories.includes("plants")) ||
-      p.name.toLowerCase().includes("plant") ||
-      p.name.toLowerCase().includes("bamboo") ||
-      p.name.toLowerCase().includes("bonsai") ||
-      p.name.toLowerCase().includes("succulent") ||
-      p.name.toLowerCase().includes("planter") ||
-      p.name.toLowerCase().includes("syngonium") ||
-      p.name.toLowerCase().includes("jade") ||
-      p.name.toLowerCase().includes("snake");
+      hasExactCategoryTag(p, "plants") || plantCuratedIds.has(p.id);
 
     if (!isPlantCat) return false;
 
@@ -123,15 +129,11 @@ export default function PlantCategoryLanding({
         ...explorePlantersCategories,
       ];
       const activeItem = allCurationItems.find((i) => i.id === selectedFilter);
-      if (activeItem && activeItem.productIds && activeItem.productIds.length > 0) {
-        return activeItem.productIds.includes(p.id);
-      }
-
-      const filterKey = selectedFilter.toLowerCase();
-      return (
-        p.name.toLowerCase().includes(filterKey) ||
-        p.category.toLowerCase().includes(filterKey) ||
-        (p.categories && p.categories.some((c) => c.toLowerCase().includes(filterKey)))
+      return doesProductMatchCategoryStrict(
+        p,
+        selectedFilter,
+        storeConfig,
+        activeItem?.productIds,
       );
     }
 

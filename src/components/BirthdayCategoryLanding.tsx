@@ -6,7 +6,14 @@ import {
   ArrowRight,
   Clock,
 } from "lucide-react";
-import { Product, StoreConfig, CategoryID, StoreConfigItem } from "../types";
+import {
+  Product,
+  StoreConfig,
+  CategoryID,
+  StoreConfigItem,
+  doesProductMatchCategoryStrict,
+  hasExactCategoryTag,
+} from "../types";
 
 interface BirthdayCategoryLandingProps {
   products: Product[];
@@ -99,17 +106,21 @@ export default function BirthdayCategoryLanding({
         { id: "cushion", name: "Cushion", image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=400&q=80" },
       ];
 
-  // Filter products for birthday
+  // Filter products for birthday strictly (curated in Birthday Curation or exact-tagged for Birthday)
+  const birthdayCuratedIds = new Set<string>();
+  [
+    ...quickCategories,
+    ...premiumCategories,
+    ...flowersByTypeCategories,
+    ...exploreGiftsCategories,
+  ].forEach((item) => item.productIds?.forEach((id) => birthdayCuratedIds.add(id)));
+
   const birthdayProducts = products.filter((p) => {
     const isBirthdayCat =
-      p.category === "birthday" ||
-      (p.categories && p.categories.includes("birthday")) ||
-      p.name.toLowerCase().includes("birthday") ||
-      p.name.toLowerCase().includes("cake") ||
-      p.name.toLowerCase().includes("gift") ||
-      p.name.toLowerCase().includes("flower") ||
-      p.name.toLowerCase().includes("hamper") ||
-      p.name.toLowerCase().includes("chocolate");
+      birthdayCuratedIds.has(p.id) ||
+      hasExactCategoryTag(p, "birthday") ||
+      hasExactCategoryTag(p, "birthday_cakes") ||
+      hasExactCategoryTag(p, "birthday_flowers");
 
     if (!isBirthdayCat) return false;
 
@@ -128,15 +139,11 @@ export default function BirthdayCategoryLanding({
         ...exploreGiftsCategories,
       ];
       const activeItem = allCurationItems.find((i) => i.id === selectedFilter);
-      if (activeItem && activeItem.productIds && activeItem.productIds.length > 0) {
-        return activeItem.productIds.includes(p.id);
-      }
-
-      const filterKey = selectedFilter.toLowerCase();
-      return (
-        p.name.toLowerCase().includes(filterKey) ||
-        p.category.toLowerCase().includes(filterKey) ||
-        (p.categories && p.categories.some((c) => c.toLowerCase().includes(filterKey)))
+      return doesProductMatchCategoryStrict(
+        p,
+        selectedFilter,
+        storeConfig,
+        activeItem?.productIds,
       );
     }
 
@@ -144,7 +151,7 @@ export default function BirthdayCategoryLanding({
   });
 
   const handleCategoryClick = (catId: string) => {
-    // If clicking "cakes", open the separate dedicated All Birthday Cakes catalog page
+    // Clicking "cakes" inside Birthday opens dedicated All Birthday Cakes page
     if (
       catId === "cakes" ||
       catId === "all_cakes" ||
@@ -155,7 +162,12 @@ export default function BirthdayCategoryLanding({
       onSelectCategory?.("birthday_cakes" as CategoryID);
       return;
     }
-    if (catId === "flowers" || catId === "plants") {
+    // Clicking "flowers" inside Birthday opens dedicated All Birthday Flowers page
+    if (catId === "flowers" || catId === "birthday_flowers") {
+      onSelectCategory?.("birthday_flowers" as CategoryID);
+      return;
+    }
+    if (catId === "plants") {
       onSelectCategory?.(catId as CategoryID);
       return;
     }

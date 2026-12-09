@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Category, StoreConfig, CategoryID, Product } from '../types';
+import { Category, StoreConfig, CategoryID, Product, doesProductMatchCategoryStrict } from '../types';
 import { ChevronDown, ChevronRight, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import HorizontalScrollRow from './HorizontalScrollRow';
@@ -38,7 +38,7 @@ export default function CategoryExplorePage({ categories, storeConfig, products,
   };
 
   const getProductsForCategory = (catId: string) => {
-    return products.filter(p => p.category === catId || p.categories?.includes(catId));
+    return products.filter((p) => doesProductMatchCategoryStrict(p, catId, storeConfig));
   };
 
   return (

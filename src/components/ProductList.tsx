@@ -15,6 +15,7 @@ import {
   StoreConfig,
   getWeightPrice,
   getStartingWeight,
+  doesProductMatchCategoryStrict,
 } from "../types";
 import CakeGallery from "./CakeGallery";
 import ScrollReveal from "./ScrollReveal";
@@ -325,18 +326,18 @@ export default function ProductList({
     });
   }, [products, randomOrderMap]);
 
-  // Filter cakes (8) and flowers (8) from sorted active catalog
+  // Filter cakes (8) and flowers (8) strictly from sorted active catalog
   const cakes = useMemo(() => {
     return sortedProductsToDisplay
-      .filter((p) => p.category === "cakes")
+      .filter((p) => doesProductMatchCategoryStrict(p, "cakes_all", storeConfig))
       .slice(0, 8);
-  }, [sortedProductsToDisplay]);
+  }, [sortedProductsToDisplay, storeConfig]);
 
   const flowers = useMemo(() => {
     return sortedProductsToDisplay
-      .filter((p) => p.category === "flowers")
+      .filter((p) => doesProductMatchCategoryStrict(p, "flowers", storeConfig))
       .slice(0, 8);
-  }, [sortedProductsToDisplay]);
+  }, [sortedProductsToDisplay, storeConfig]);
 
   const renderProductCard = (prod: Product) => {
     // Calculate discount percentage if originalPrice exists
@@ -477,16 +478,6 @@ export default function ProductList({
       ...bestSellerFlowers,
       ...bestSellerGifts,
     ];
-
-    // Pad with any remaining items if total is less than 8
-    const remainingNeeded = 8 - combined.length;
-    if (remainingNeeded > 0) {
-      const existingIds = new Set(combined.map((p) => p.id));
-      const fillers = sortedProds
-        .filter((p) => !existingIds.has(p.id))
-        .slice(0, remainingNeeded);
-      combined.push(...fillers);
-    }
 
     // Sort combined elements to ensure complete randomization
     return combined

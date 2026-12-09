@@ -25,6 +25,8 @@ import {
   getStartingWeight,
   CategoryID,
   isCakeProduct,
+  getAssignedProductIdsForCategory,
+  doesProductMatchCategoryStrict,
 } from "../types";
 
 interface CategoryDetailPageProps {
@@ -187,250 +189,60 @@ export default function CategoryDetailPage({
     }
   }, [categoryName, categoryId]);
 
-  // Curated lists
-  const cakesWithFlowers = useMemo(() => products.filter(p => p.categories?.includes("cakes_with_flowers") || p.category === "cakes_with_flowers"), [products]);
-  const cakesForHim = useMemo(() => products.filter(p => p.categories?.includes("cakes_for_him") || p.category === "cakes_for_him"), [products]);
-  const cakesForHer = useMemo(() => products.filter(p => p.categories?.includes("cakes_for_her") || p.category === "cakes_for_her"), [products]);
-  
-  const flowersWithCakes = useMemo(() => products.filter(p => p.categories?.includes("flowers_with_cakes") || p.category === "flowers_with_cakes"), [products]);
-  const flowersWithChocolates = useMemo(() => products.filter(p => p.categories?.includes("flowers_with_chocolates") || p.category === "flowers_with_chocolates"), [products]);
+  // Curated lists (strictly Admin curated / exact-tagged)
+  const cakesWithFlowers = useMemo(
+    () =>
+      products.filter((p) =>
+        doesProductMatchCategoryStrict(p, "cakes_with_flowers", storeConfig),
+      ),
+    [products, storeConfig],
+  );
+  const cakesForHim = useMemo(
+    () =>
+      products.filter((p) =>
+        doesProductMatchCategoryStrict(p, "cakes_for_him", storeConfig),
+      ),
+    [products, storeConfig],
+  );
+  const cakesForHer = useMemo(
+    () =>
+      products.filter((p) =>
+        doesProductMatchCategoryStrict(p, "cakes_for_her", storeConfig),
+      ),
+    [products, storeConfig],
+  );
 
+  const flowersWithCakes = useMemo(
+    () =>
+      products.filter((p) =>
+        doesProductMatchCategoryStrict(p, "flowers_with_cakes", storeConfig),
+      ),
+    [products, storeConfig],
+  );
+  const flowersWithChocolates = useMemo(
+    () =>
+      products.filter((p) =>
+        doesProductMatchCategoryStrict(p, "flowers_with_chocolates", storeConfig),
+      ),
+    [products, storeConfig],
+  );
 
   // Check if storeConfig has explicitly assigned product IDs for this category across all curation / subcategory configs
   const assignedProductIds = useMemo(() => {
-    if (!storeConfig) return undefined;
-
-    // Direct check for gift subcategories
-    const giftMatch = storeConfig.giftSubcategories?.find((t) => t.id === categoryId);
-    if (giftMatch?.productIds && giftMatch.productIds.length > 0) return giftMatch.productIds;
-
-    // 1. Taste pick categories
-    const tasteMatch = storeConfig.tastePickCategories?.find((t) => t.id === categoryId);
-    if (tasteMatch?.productIds && tasteMatch.productIds.length > 0) return tasteMatch.productIds;
-
-    // 2. Quick cakes & iconic flavors
-    const quickCakeMatch = storeConfig.quickCakeCategories?.find((t) => t.id === categoryId);
-    if (quickCakeMatch?.productIds && quickCakeMatch.productIds.length > 0) return quickCakeMatch.productIds;
-
-    const iconicMatch = storeConfig.iconicFlavors?.find((t) => t.id === categoryId);
-    if (iconicMatch?.productIds && iconicMatch.productIds.length > 0) return iconicMatch.productIds;
-
-    // 3. Flower Curation
-    if (storeConfig.flowerCuration) {
-      const fc = storeConfig.flowerCuration;
-      const flowerCats = [
-        ...(fc.trendingCategories || []),
-        ...(fc.byTypeCategories || []),
-        ...(fc.byColorCategories || []),
-        ...(fc.byCollectionCategories || []),
-        ...(fc.premiumFlowersCategories || []),
-        ...(fc.luxuryPairings || []),
-        ...(fc.byOccasionCategories || []),
-      ];
-      const match = flowerCats.find((t) => t.id === categoryId);
-      if (match?.productIds && match.productIds.length > 0) return match.productIds;
-    }
-
-    // 4. Birthday Curation
-    if (storeConfig.birthdayCuration) {
-      const bc = storeConfig.birthdayCuration;
-      const birthdayCats = [
-        ...(bc.quickCategories || []),
-        ...(bc.premiumCategories || []),
-        ...(bc.flowersByTypeCategories || []),
-        ...(bc.exploreGiftsCategories || []),
-      ];
-      const match = birthdayCats.find((t) => t.id === categoryId);
-      if (match?.productIds && match.productIds.length > 0) return match.productIds;
-    }
-
-    // 5. Plant Curation
-    if (storeConfig.plantCuration) {
-      const pc = storeConfig.plantCuration;
-      const plantCats = [
-        ...(pc.quickCategories || []),
-        ...(pc.plantsByTypeCategories || []),
-        ...(pc.plantsByLocationCategories || []),
-        ...(pc.explorePlantersCategories || []),
-      ];
-      const match = plantCats.find((t) => t.id === categoryId);
-      if (match?.productIds && match.productIds.length > 0) return match.productIds;
-    }
-
-    // 6. Subcategories lists
-    const subLists = [
-      storeConfig.cakeSubcategories,
-      storeConfig.flowerSubcategories,
-      storeConfig.plantSubcategories,
-      storeConfig.chocolateSubcategories,
-      storeConfig.anniversarySubcategories,
-      storeConfig.personalizedSubcategories,
-      storeConfig.giftSubcategories,
-      storeConfig.dewaliSubcategories,
-      storeConfig.rakhiSubcategories,
-      storeConfig.photoToArtSubcategories,
-      storeConfig.handCraftSubcategories,
-      storeConfig.newYearSubcategories,
-      storeConfig.decorationSubcategories,
-      storeConfig.tastePickSubcategories,
-    ];
-    for (const sub of subLists) {
-      const match = sub?.find((t) => t.id === categoryId);
-      if (match?.productIds && match.productIds.length > 0) return match.productIds;
-    }
-
-    return undefined;
+    const ids = getAssignedProductIdsForCategory(storeConfig, categoryId);
+    return ids.length > 0 ? ids : undefined;
   }, [storeConfig, categoryId]);
 
-  // Filtering products
+  // Filtering products strictly by Admin assignment or exact tag (zero keyword guessing)
   const processedProducts = useMemo(() => {
-    // 1. Matches Category
-    let list = products.filter((prod) => {
-      if (categoryId === "two_hours_delivery") {
-        return !!prod.isTwoHourDelivery;
-      }
-      if (categoryId === "cakes_all" || categoryId === "all_cakes") {
-        return isCakeProduct(prod);
-      }
-      if (categoryId === "birthday_cakes") {
-        const isCake = isCakeProduct(prod);
-        const isFlowerOnly = prod.category === "flowers" || prod.name.toLowerCase().includes("flower") || prod.name.toLowerCase().includes("bouquet");
-        const isTeddyOnly = prod.name.toLowerCase().includes("teddy") || prod.name.toLowerCase().includes("soft toy");
-        return (
-          (prod.category === "birthday" ||
-           (prod.categories && prod.categories.includes("birthday")) ||
-           prod.name.toLowerCase().includes("birthday") ||
-           prod.description?.toLowerCase().includes("birthday") ||
-           (prod.category === "cakes" && prod.name.toLowerCase().includes("birthday"))) &&
-          isCake &&
-          !isFlowerOnly &&
-          !isTeddyOnly
-        );
-      }
-      if (categoryId === "anniversary_cakes") {
-        const isCake = isCakeProduct(prod);
-        const isFlowerOnly = prod.category === "flowers" || prod.name.toLowerCase().includes("flower") || prod.name.toLowerCase().includes("bouquet");
-        const isTeddyOnly = prod.name.toLowerCase().includes("teddy") || prod.name.toLowerCase().includes("soft toy");
-        const quickAnniIds =
-          storeConfig?.quickCakeCategories?.find(
-            (q) => q.id === "anniversary" || q.id === "anniversary_cakes",
-          )?.productIds || [];
-        return (
-          quickAnniIds.includes(prod.id) ||
-          ((prod.category === "anniversary" ||
-            prod.category === "anniversary_cakes" ||
-            (prod.categories &&
-              (prod.categories.includes("anniversary") ||
-                prod.categories.includes("anniversary_cakes"))) ||
-            prod.name.toLowerCase().includes("anniversary") ||
-            prod.description?.toLowerCase().includes("anniversary")) &&
-            isCake &&
-            !isFlowerOnly &&
-            !isTeddyOnly)
-        );
-      }
-      if (categoryId === "heart_shape") {
-        const isExplicitHeart =
-          prod.category === "heart_shape" ||
-          (prod.categories && prod.categories.includes("heart_shape"));
-        const isManualAssigned = !!(assignedProductIds && assignedProductIds.includes(prod.id));
-        const isCake = isCakeProduct(prod);
-        return (
-          isExplicitHeart ||
-          isManualAssigned ||
-          (isCake &&
-            (prod.name.toLowerCase().includes("heart") ||
-              prod.description?.toLowerCase().includes("heart shape")))
-        );
-      }
-      if (categoryId === "birthday") {
-        return (
-          prod.category === "birthday" ||
-          (prod.categories && prod.categories.includes("birthday")) ||
-          prod.name.toLowerCase().includes("birthday") ||
-          prod.description.toLowerCase().includes("birthday")
-        );
-      }
-
-      if (assignedProductIds && assignedProductIds.length > 0) {
-        return assignedProductIds.includes(prod.id);
-      }
-
-      // Fallbacks for combo subcategories if no specific productIds were configured
-      if (categoryId === "flower_combos") {
-        return (
-          (prod.category === "combos" || prod.category === "flowers") &&
-          (prod.categories?.includes("flower_combos") ||
-            prod.name.toLowerCase().includes("flower") ||
-            prod.name.toLowerCase().includes("rose") ||
-            prod.id.toLowerCase().includes("rose"))
-        );
-      }
-      if (categoryId === "cake_combos") {
-        return (
-          (prod.category === "combos" || prod.category === "cakes") &&
-          (prod.categories?.includes("cake_combos") ||
-            prod.name.toLowerCase().includes("cake") ||
-            prod.id.toLowerCase().includes("cake"))
-        );
-      }
-      if (categoryId === "chocolate_flower") {
-        return (
-          prod.category === "chocolates" ||
-          prod.category === "flowers" ||
-          prod.category === "combos" ||
-          prod.categories?.includes("chocolate_flower") ||
-          prod.id.toLowerCase().includes("choc") ||
-          prod.id.toLowerCase().includes("flower")
-        );
-      }
-      if (categoryId === "personalised_combos") {
-        return (
-          prod.category === "personalized_gifts" ||
-          prod.category === "combos" ||
-          prod.categories?.includes("personalised_combos") ||
-          !!prod.options?.hasPhotoUpload
-        );
-      }
-
-      // Check keyword matching for taste / flavor categories (strictly cakes only!)
-      if (categoryId.startsWith("taste_")) {
-        if (!isCakeProduct(prod)) {
-          return false;
-        }
-        if (prod.category === categoryId || (prod.categories && prod.categories.includes(categoryId))) {
-          return true;
-        }
-        const flavorKey = categoryId.replace("taste_", "").toLowerCase();
-        const flavorKeywords: Record<string, string[]> = {
-          redvelvet: ["red velvet", "velvet"],
-          whiteforest: ["white forest"],
-          strawberry: ["strawberry"],
-          blueberry: ["blueberry"],
-          rasmalai: ["rasmalai"],
-          fruit: ["fruit"],
-          mango: ["mango"],
-          butterscotch: ["butterscotch"],
-          kitkat: ["kitkat", "gems"],
-          chocolate: ["chocolate", "chocolates", "truffle", "fudge", "choco"],
-          vanilla: ["vanilla"],
-          pineapple: ["pineapple"],
-          blackforest: ["black forest"],
-          truffle: ["truffle"],
-        };
-        const words = flavorKeywords[flavorKey] || [flavorKey];
-        const pName = prod.name.toLowerCase();
-        const pDesc = (prod.description || "").toLowerCase();
-        if (words.some((w) => pName.includes(w) || pDesc.includes(w))) {
-          return true;
-        }
-        return false;
-      }
-
-      const directMatch = prod.category === categoryId;
-      const secMatch = prod.categories && prod.categories.includes(categoryId);
-      return directMatch || secMatch;
-    });
+    let list = products.filter((prod) =>
+      doesProductMatchCategoryStrict(
+        prod,
+        categoryId,
+        storeConfig,
+        assignedProductIds || [],
+      ),
+    );
 
     // 2. Search filtering
     if (searchQuery.trim()) {
