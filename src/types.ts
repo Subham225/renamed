@@ -158,6 +158,8 @@ export function isCakeProduct(product: Product): boolean {
     "anniversary_romantic_decoration",
     "baby_welcome",
     "festive_theme_decoration",
+    "caps",
+    "hats",
   ]);
 
   const hasExplicitCakeTag =
@@ -204,13 +206,17 @@ export function isCakeProduct(product: Product): boolean {
     name.includes("frame") ||
     name.includes("teddy") ||
     name.includes("decoration") ||
-    name.includes("balloon");
+    name.includes("balloon") ||
+    name.includes("cap") ||
+    name.includes("hat") ||
+    id.includes("cap") ||
+    id.includes("hat");
 
   if (isNonCakeItem) {
     return false;
   }
 
-  return name.includes("cake") || id.includes("cake");
+  return (name.includes("cake") || id.includes("cake")) && !name.includes("cap") && !name.includes("hat");
 }
 
 export function hasExactCategoryTag(product: Product, tag: string): boolean {

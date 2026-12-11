@@ -465,18 +465,14 @@ export default function ProductList({
 
     const bestSellerCakes = sortedProds
       .filter((p) => p.category === "cakes")
-      .slice(0, 3);
+      .slice(0, 4);
     const bestSellerFlowers = sortedProds
       .filter((p) => p.category === "flowers")
-      .slice(0, 3);
-    const bestSellerGifts = sortedProds
-      .filter((p) => p.category === "personalized_gifts")
-      .slice(0, 2);
+      .slice(0, 4);
 
     const combined = [
       ...bestSellerCakes,
       ...bestSellerFlowers,
-      ...bestSellerGifts,
     ];
 
     // Sort combined elements to ensure complete randomization
